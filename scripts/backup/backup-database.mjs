@@ -64,6 +64,7 @@ export async function backupDatabase(outputDir) {
   };
 
   try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const tables = await listPublicTables(client);
 
     for (const table of tables) {
@@ -92,6 +93,7 @@ export async function backupDatabase(outputDir) {
     const migrationsDst = path.join(outputDir, "database", "migrations");
     fs.cpSync(migrationsSrc, migrationsDst, { recursive: true });
 
+    await client.query("COMMIT");
     return manifest;
   } finally {
     await client.end();
