@@ -52,11 +52,11 @@ function syncThemeMeta(resolved: ResolvedTheme) {
       "content",
       isWorkspace
         ? resolved === "dark"
-          ? "#071528"
-          : "#0B2545"
+          ? "#0d1712"
+          : "#123C32"
         : resolved === "dark"
-          ? "#081713"
-          : "#fcfbf9",
+          ? "#0d1712"
+          : "#F6F3EB",
     );
   }
 }

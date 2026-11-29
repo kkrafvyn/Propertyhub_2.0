@@ -23,20 +23,18 @@ const variantClasses: Record<ButtonVariant, string> = {
     "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md active:scale-[0.98] border border-primary/20",
   secondary:
     "bg-surface text-ink hover:bg-surface-hover border border-surface-border shadow-xs hover:border-primary/30 active:scale-[0.98]",
-  ghost:
-    "hover:bg-surface-hover text-ink active:scale-[0.98]",
+  ghost: "hover:bg-surface-hover text-ink active:scale-[0.98]",
   outline:
     "border border-surface-border hover:bg-surface-hover hover:border-primary/40 text-ink shadow-xs active:scale-[0.98]",
   destructive:
     "bg-destructive text-destructive-foreground hover:opacity-90 shadow-xs hover:shadow-md active:scale-[0.98]",
-  link:
-    "text-primary underline-offset-4 hover:underline",
+  link: "text-primary underline-offset-4 hover:underline",
   glass:
     "bg-surface/80 dark:bg-card/70 backdrop-blur-md border border-surface-border/80 dark:border-white/15 text-ink hover:bg-surface-hover shadow-xs active:scale-[0.98]",
   gradient:
-    "bg-gradient-to-r from-primary via-emerald-800 to-primary text-white hover:opacity-95 shadow-md hover:shadow-lg active:scale-[0.98]",
+    "bg-gradient-to-r from-primary to-[var(--palette-forest)] text-primary-foreground dark:from-primary dark:to-primary hover:opacity-95 shadow-md hover:shadow-lg active:scale-[0.98]",
   terracotta:
-    "bg-gradient-to-r from-brand-orange to-[#c45d44] text-white hover:shadow-md active:scale-[0.98] shadow-[0_4px_14px_rgba(224,122,95,0.35)]",
+    "bg-primary text-primary-foreground hover:bg-[var(--primary-hover)] hover:shadow-md active:scale-[0.98] shadow-sm",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -71,7 +69,10 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = "primary", size = "md", className = "", children, ...props }, ref) => {
+  (
+    { variant = "primary", size = "md", className = "", children, ...props },
+    ref,
+  ) => {
     return (
       <motion.button
         ref={ref}

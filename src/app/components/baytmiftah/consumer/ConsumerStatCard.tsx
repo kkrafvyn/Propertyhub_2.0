@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 
 type ConsumerStatCardProps = {
@@ -31,15 +32,16 @@ export function ConsumerStatCard({
           <p className="consumer-stat-label">{label}</p>
         </div>
         <div className={toneClasses[tone]}>
-          <Icon className="w-5 h-5" />
+          <Icon className="w-5 h-5" aria-hidden="true" />
         </div>
       </div>
+      {href && <p className="mt-4 flex items-center justify-between border-t border-surface-border pt-3 text-xs font-medium text-primary">View {label.toLowerCase()}<ArrowUpRight className="h-4 w-4" aria-hidden="true" /></p>}
     </div>
   );
 
   if (href) {
     return (
-      <Link to={href} className="block transition-transform hover:-translate-y-0.5">
+      <Link to={href} className="consumer-stat-link block h-full rounded-2xl [&>div]:h-full hover:[&>div]:border-primary/40">
         {content}
       </Link>
     );

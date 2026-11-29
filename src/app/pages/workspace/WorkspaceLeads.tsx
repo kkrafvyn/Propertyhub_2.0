@@ -1589,7 +1589,7 @@ export function WorkspaceLeads({ organization, currentUserId }: WorkspaceLeadsPr
                         <div
                           key={message.id}
                           className={`p-3 rounded-lg max-w-[80%] ${
-                            isCurrentUser ? "ml-auto bg-primary text-white" : "bg-secondary/40"
+                            isCurrentUser ? "ml-auto bg-primary text-primary-foreground" : "bg-secondary/40"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-3 mb-2">

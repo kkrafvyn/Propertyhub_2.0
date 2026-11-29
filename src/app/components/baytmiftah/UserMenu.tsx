@@ -75,7 +75,7 @@ export function UserMenu() {
           aria-label="Account menu"
         >
           <Menu className="h-4 w-4 opacity-80" />
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-orange to-[#c45d44] text-xs font-semibold text-white shadow-sm ring-2 ring-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#237a57] to-[#123c32] text-xs font-semibold text-white shadow-sm ring-2 ring-white">
             {initials}
           </span>
         </button>
@@ -88,7 +88,7 @@ export function UserMenu() {
       >
         <div className="border-b border-surface-border bg-surface-subtle px-4 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-orange to-[#c45d44] text-sm font-bold text-white shadow-md">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#237a57] to-[#123c32] text-sm font-bold text-white shadow-md">
               {initials}
             </span>
             <div className="min-w-0">

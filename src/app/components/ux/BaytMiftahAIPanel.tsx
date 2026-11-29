@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import {
-  Sparkles,
-  X,
-  ArrowRight,
-  Bot,
-} from "lucide-react";
+import { Sparkles, X, ArrowRight, Bot } from "lucide-react";
 import { Button } from "../ui/Button";
 import { DegradedModeBanner } from "./DegradedModeBanner";
 import { Input } from "../ui/Input";
@@ -17,6 +12,7 @@ import {
 } from "../../../lib/ai-assistant.service";
 import { clientIntegrations } from "../../../lib/integrations";
 import { AI_PANEL_OPEN_EVENT } from "../../lib/baytmiftah/ai-panel";
+import { WorkspaceAiAllowance } from "../workspace/WorkspaceAiAllowance";
 
 export type AIContext =
   | "consumer"
@@ -40,12 +36,15 @@ const CONTEXT_COPY: Record<
 > = {
   consumer: {
     title: "BaytMiftah Assistant",
-    description: "Plain-language help across properties, payments, leases, and maintenance.",
-    placeholder: "Ask how to find a home, review a lease, or report an issue...",
+    description:
+      "Plain-language help across properties, payments, leases, and maintenance.",
+    placeholder:
+      "Ask how to find a home, review a lease, or report an issue...",
   },
   workspace: {
     title: "Workspace REOS Assistant",
-    description: "Plain-language guidance for portfolio units, occupancies, and leads.",
+    description:
+      "Plain-language guidance for portfolio units, occupancies, and leads.",
     placeholder: "Ask about units, occupancies, or leads...",
   },
   search: {
@@ -75,21 +74,30 @@ const CONTEXT_COPY: Record<
   },
 };
 
-const HIDDEN_PATHS = ["/login", "/signup", "/reset-password", "/auth", "/verify-email"];
+const HIDDEN_PATHS = [
+  "/login",
+  "/signup",
+  "/reset-password",
+  "/auth",
+  "/verify-email",
+];
 
 function contextFromPath(pathname: string): AIContext {
   if (pathname.startsWith("/workspace")) return "workspace";
   if (pathname.startsWith("/search")) return "search";
   if (pathname.startsWith("/property/")) return "property";
   if (pathname.startsWith("/app/documents")) return "documents";
-  if (pathname.startsWith("/app/payments") || pathname.startsWith("/checkout")) return "payments";
+  if (pathname.startsWith("/app/payments") || pathname.startsWith("/checkout"))
+    return "payments";
   if (pathname.startsWith("/app/maintenance")) return "maintenance";
   if (pathname.startsWith("/app")) return "consumer";
   return "search";
 }
 
 function shouldHideChat(pathname: string) {
-  return HIDDEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  return HIDDEN_PATHS.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
 }
 
 function workspaceOrganizationIdFromSession() {
@@ -111,7 +119,9 @@ export function BaytMiftahAIPanel({
   const resolvedContext = context ?? contextFromPath(location.pathname);
   const workspaceOrganizationId =
     organizationIdProp ||
-    (resolvedContext === "workspace" ? workspaceOrganizationIdFromSession() : undefined);
+    (resolvedContext === "workspace"
+      ? workspaceOrganizationIdFromSession()
+      : undefined);
   const copy = CONTEXT_COPY[resolvedContext];
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -123,11 +133,15 @@ export function BaytMiftahAIPanel({
   const listRef = useRef<HTMLDivElement>(null);
   const smartMode = clientIntegrations.ai.enhanced;
   const providerLabel =
-    clientIntegrations.ai.provider === "qwen"
-      ? "Qwen"
-      : clientIntegrations.ai.provider === "openai"
-        ? "OpenAI"
-        : "Smart AI";
+    clientIntegrations.ai.provider === "gemini"
+      ? "Gemini"
+      : clientIntegrations.ai.provider === "nvidia"
+        ? "NVIDIA"
+        : clientIntegrations.ai.provider === "qwen"
+          ? "Qwen"
+          : clientIntegrations.ai.provider === "openai"
+            ? "OpenAI"
+            : "Smart AI";
 
   const suggestions = useMemo(() => {
     switch (resolvedContext) {
@@ -182,7 +196,10 @@ export function BaytMiftahAIPanel({
   }, [open]);
 
   useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+    listRef.current?.scrollTo({
+      top: listRef.current.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, loading, open]);
 
   useEffect(() => {
@@ -199,7 +216,7 @@ export function BaytMiftahAIPanel({
   const appendMessage = (
     role: ChatMessage["role"],
     text: string,
-    mode?: AiResponseMode
+    mode?: AiResponseMode,
   ) => {
     setMessages((current) => [
       ...current,
@@ -234,7 +251,11 @@ export function BaytMiftahAIPanel({
 
       setSource(assistantRes.source);
       setResponseMode(assistantRes.responseMode);
-      appendMessage("assistant", assistantRes.answer, assistantRes.responseMode);
+      appendMessage(
+        "assistant",
+        assistantRes.answer,
+        assistantRes.responseMode,
+      );
     } finally {
       setLoading(false);
     }
@@ -256,8 +277,12 @@ export function BaytMiftahAIPanel({
               <Sparkles className="h-5 w-5 text-amber-300" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="truncate text-sm font-bold tracking-tight text-white">{copy.title}</h3>
-              <p className="mt-0.5 truncate text-xs text-white/80">{copy.description}</p>
+              <h3 className="truncate text-sm font-bold tracking-tight text-white">
+                {copy.title}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-white/80">
+                {copy.description}
+              </p>
               {responseMode === "local_faq" ? (
                 <Badge
                   variant="outline"
@@ -270,7 +295,14 @@ export function BaytMiftahAIPanel({
                   variant="outline"
                   className="mt-1.5 border-white/30 bg-white/10 text-xs text-white/90"
                 >
-                  {source === "qwen" ? "Qwen" : "OpenAI"} response
+                  {source === "gemini"
+                    ? "Gemini"
+                    : source === "nvidia"
+                      ? "NVIDIA"
+                      : source === "qwen"
+                        ? "Qwen"
+                        : "OpenAI"}{" "}
+                  response
                 </Badge>
               ) : null}
             </div>
@@ -286,16 +318,22 @@ export function BaytMiftahAIPanel({
             </div>
           </header>
 
+          {workspaceOrganizationId && <WorkspaceAiAllowance key={workspaceOrganizationId} organizationId={workspaceOrganizationId} refreshVersion={messages.length} />}
+
           {responseMode === "local_faq" ? (
             <div className="px-4 pt-3">
               <DegradedModeBanner tone="warning" className="mb-0">
-                Answers use built-in help topics — the live AI model is unavailable.
+                Answers use built-in help topics — the live AI model is
+                unavailable.
               </DegradedModeBanner>
             </div>
           ) : null}
 
           {/* Chat Messages List */}
-          <div ref={listRef} className="flex-1 space-y-3.5 overflow-y-auto bg-surface-subtle/40 p-4">
+          <div
+            ref={listRef}
+            className="flex-1 space-y-3.5 overflow-y-auto bg-surface-subtle/40 p-4"
+          >
             {messages.length === 0 ? (
               <div className="rounded-2xl border border-surface-border bg-surface p-4 text-sm shadow-sm">
                 <div className="flex items-center gap-2 font-semibold text-ink">
@@ -303,7 +341,9 @@ export function BaytMiftahAIPanel({
                   <span>BaytMiftah Assistant</span>
                 </div>
                 <p className="mt-1.5 text-xs text-ink-secondary leading-relaxed">
-                  Ask questions in plain language and get helpful guidance across properties, payments, leases, documents, and maintenance.
+                  Ask questions in plain language and get helpful guidance
+                  across properties, payments, leases, documents, and
+                  maintenance.
                 </p>
               </div>
             ) : null}
@@ -316,12 +356,13 @@ export function BaytMiftahAIPanel({
                 <div
                   className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-sm ${
                     message.role === "user"
-                      ? "bg-brand-forest dark:bg-primary text-white font-medium whitespace-pre-wrap"
+                      ? "bg-brand-forest dark:bg-primary text-primary-foreground font-medium whitespace-pre-wrap"
                       : "bg-surface border border-surface-border text-ink"
                   }`}
                 >
                   <div className="whitespace-pre-wrap">{message.text}</div>
-                  {message.role === "assistant" && message.responseMode === "local_faq" ? (
+                  {message.role === "assistant" &&
+                  message.responseMode === "local_faq" ? (
                     <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
                       Answered from built-in help topics, not a live AI model.
                     </p>
@@ -376,7 +417,7 @@ export function BaytMiftahAIPanel({
                 onClick={() => void handleAsk()}
                 disabled={loading || !query.trim()}
                 size="sm"
-                className="h-9 px-3 shrink-0 bg-brand-forest dark:bg-primary text-white font-bold"
+                className="h-9 px-3 shrink-0 bg-brand-forest dark:bg-primary text-primary-foreground font-bold"
               >
                 Ask
               </Button>

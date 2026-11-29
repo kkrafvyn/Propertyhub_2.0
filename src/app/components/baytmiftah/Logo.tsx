@@ -4,7 +4,7 @@ import { isBusinessMobileApp } from "../../../lib/mobile-app";
 import { isDesktopWorkspaceApp } from "../../../lib/desktop-app";
 import { BRAND_NAME, SPLASH_WORDMARK } from "./splash/constants";
 
-const WORKSPACE_NAVY = "#0B2545";
+const WORKSPACE_FOREST = "var(--palette-forest, #123C32)";
 const DESKTOP_LOGO_SRC = `${import.meta.env.BASE_URL}brand/app-icon-workspace.svg`;
 
 export type LogoVariant = "default" | "workspace";
@@ -19,7 +19,10 @@ export function LogoMark({
   inverted = false,
   variant,
   ...props
-}: React.SVGProps<SVGSVGElement> & { inverted?: boolean; variant?: LogoVariant }) {
+}: React.SVGProps<SVGSVGElement> & {
+  inverted?: boolean;
+  variant?: LogoVariant;
+}) {
   const logoVariant = resolveLogoVariant(variant);
 
   if (logoVariant === "workspace") {
@@ -32,7 +35,7 @@ export function LogoMark({
         aria-hidden="true"
         {...props}
       >
-        <rect width="48" height="48" rx="10.5" fill={WORKSPACE_NAVY} />
+        <rect width="48" height="48" rx="10.5" fill={WORKSPACE_FOREST} />
         <circle cx="24" cy="15" r="5.5" fill="#FFFFFF" />
         <path
           d="M4.5 33.5Q24 22.4 43.5 33.5Q24 26.9 4.5 33.5Z"
@@ -42,7 +45,7 @@ export function LogoMark({
     );
   }
 
-  const fill = inverted ? "#FFFFFF" : "var(--foreground, #0F2922)";
+  const fill = inverted ? "#FFFFFF" : "var(--foreground, #123C32)";
 
   return (
     <svg
@@ -54,10 +57,7 @@ export function LogoMark({
       {...props}
     >
       <circle cx="24" cy="15" r="5.5" fill={fill} />
-      <path
-        d="M4.5 33.5Q24 22.4 43.5 33.5Q24 26.9 4.5 33.5Z"
-        fill={fill}
-      />
+      <path d="M4.5 33.5Q24 22.4 43.5 33.5Q24 26.9 4.5 33.5Z" fill={fill} />
     </svg>
   );
 }
@@ -92,7 +92,7 @@ export function Logo({
     logoVariant === "workspace"
       ? inverted || resolvedTheme === "dark"
         ? "text-white"
-        : "text-[#0B2545]"
+        : "text-brand-forest"
       : inverted || resolvedTheme === "dark"
         ? "text-white"
         : "text-ink";
@@ -127,7 +127,10 @@ export function Logo({
 
   if (disableLink) {
     return (
-      <div className={`inline-flex shrink-0 items-center gap-2.5 ${className}`} aria-label={BRAND_NAME}>
+      <div
+        className={`inline-flex shrink-0 items-center gap-2.5 ${className}`}
+        aria-label={BRAND_NAME}
+      >
         {content}
       </div>
     );

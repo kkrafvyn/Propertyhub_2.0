@@ -1,0 +1,111 @@
+/* 2026 visual consistency pass: shared elevation, clearer hierarchy and touch feedback. */
+
+.app-surface-card,
+.bm-card {
+  box-shadow:
+    0 1px 2px rgb(15 41 34 / 5%),
+    0 12px 30px -24px rgb(15 41 34 / 28%);
+}
+
+.app-surface-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.workspace-shell-header::before {
+  position: absolute;
+  top: 0;
+  right: 1.5rem;
+  left: 1.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 62%, transparent), transparent);
+  content: "";
+}
+
+.bm-card[data-card-variant="glass"],
+.bm-card[data-card-variant="gradient"] {
+  background: color-mix(in srgb, var(--card) 91%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.bm-card[data-card-variant="metric"] {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--surface-border));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 8%, var(--card)), var(--card) 58%);
+}
+
+.bm-card[data-card-variant="glow"] {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--primary) 14%, transparent),
+    0 14px 36px -24px color-mix(in srgb, var(--primary) 56%, transparent);
+}
+
+.bm-card-actionable {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background-color 180ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-card-actionable:hover {
+    box-shadow:
+      0 1px 2px rgb(15 41 34 / 6%),
+      0 18px 34px -24px rgb(15 41 34 / 38%);
+    transform: translateY(-2px);
+  }
+
+  .mobile-card:hover,
+  .mobile-agency-chip:hover,
+  .mobile-action-row:hover {
+    border-color: color-mix(in srgb, var(--primary) 42%, var(--surface-border));
+    box-shadow: 0 12px 28px -22px rgb(15 41 34 / 42%);
+  }
+}
+
+.bm-card-actionable:active,
+.mobile-card:active,
+.mobile-agency-chip:active,
+.mobile-action-row:active {
+  transform: scale(0.985);
+}
+
+.mobile-card,
+.mobile-agency-chip,
+.mobile-action-row,
+.mobile-search-bar,
+.mobile-search-stack label {
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.mobile-search-bar:focus-within,
+.mobile-search-stack label:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+@media (max-width: 639px) {
+  .workspace-shell-header {
+    border-radius: 1.25rem;
+  }
+
+  .workspace-shell-header::before {
+    right: 1rem;
+    left: 1rem;
+  }
+
+  .mobile-card,
+  .mobile-agency-chip,
+  .mobile-action-row {
+    border-radius: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-card-actionable,
+  .mobile-card,
+  .mobile-agency-chip,
+  .mobile-action-row,
+  .mobile-search-bar,
+  .mobile-search-stack label {
+    transition: none;
+  }
+}

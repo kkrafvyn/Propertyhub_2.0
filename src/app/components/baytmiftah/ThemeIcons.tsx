@@ -86,29 +86,29 @@ export function ThemeLightCardPreview({ className = "w-full h-auto", ...props }:
       
       {/* Header bar */}
       <rect x="12" y="12" width="216" height="24" rx="6" fill="#FFFFFF" stroke="#E5E7EB" />
-      <circle cx="24" cy="24" r="5" fill="#0F2922" />
-      <rect x="36" y="21" width="32" height="6" rx="3" fill="#0F2922" fillOpacity="0.8" />
-      <rect x="176" y="19" width="44" height="10" rx="5" fill="#E07A5F" />
+      <circle cx="24" cy="24" r="5" fill="#123C32" />
+      <rect x="36" y="21" width="32" height="6" rx="3" fill="#123C32" fillOpacity="0.8" />
+      <rect x="176" y="19" width="44" height="10" rx="5" fill="#C9AA71" />
 
       {/* Main card */}
       <rect x="12" y="44" width="102" height="84" rx="8" fill="#FFFFFF" stroke="#E5E7EB" />
       <rect x="16" y="48" width="94" height="42" rx="6" fill="#F0F2F1" />
       {/* Card Image placeholder details */}
-      <circle cx="88" cy="62" r="10" fill="#E07A5F" fillOpacity="0.2" />
-      <path d="M22 84 L40 68 L60 82 L78 72 L104 88" stroke="#0F2922" strokeWidth="1.5" strokeOpacity="0.3" />
+      <circle cx="88" cy="62" r="10" fill="#C9AA71" fillOpacity="0.2" />
+      <path d="M22 84 L40 68 L60 82 L78 72 L104 88" stroke="#123C32" strokeWidth="1.5" strokeOpacity="0.3" />
       {/* Listing card text */}
       <rect x="18" y="96" width="60" height="6" rx="3" fill="#1A1F1D" />
       <rect x="18" y="106" width="40" height="5" rx="2.5" fill="#5A6460" />
-      <rect x="18" y="116" width="28" height="6" rx="3" fill="#0F2922" />
+      <rect x="18" y="116" width="28" height="6" rx="3" fill="#123C32" />
 
       {/* Secondary card */}
       <rect x="122" y="44" width="106" height="84" rx="8" fill="#FFFFFF" stroke="#E5E7EB" />
       <rect x="126" y="48" width="98" height="42" rx="6" fill="#F0F2F1" />
       <circle cx="198" cy="62" r="10" fill="#E9C349" fillOpacity="0.25" />
-      <path d="M132 84 L152 70 L172 82 L192 74 L218 88" stroke="#0F2922" strokeWidth="1.5" strokeOpacity="0.3" />
+      <path d="M132 84 L152 70 L172 82 L192 74 L218 88" stroke="#123C32" strokeWidth="1.5" strokeOpacity="0.3" />
       <rect x="128" y="96" width="64" height="6" rx="3" fill="#1A1F1D" />
       <rect x="128" y="106" width="46" height="5" rx="2.5" fill="#5A6460" />
-      <rect x="128" y="116" width="30" height="6" rx="3" fill="#0F2922" />
+      <rect x="128" y="116" width="30" height="6" rx="3" fill="#123C32" />
     </svg>
   );
 }
@@ -129,7 +129,7 @@ export function ThemeDarkCardPreview({ className = "w-full h-auto", ...props }: 
       <rect x="12" y="12" width="216" height="24" rx="6" fill="#0F2820" stroke="#1F493D" />
       <circle cx="24" cy="24" r="5" fill="#52B788" />
       <rect x="36" y="21" width="32" height="6" rx="3" fill="#52B788" />
-      <rect x="176" y="19" width="44" height="10" rx="5" fill="#E07A5F" />
+      <rect x="176" y="19" width="44" height="10" rx="5" fill="#C9AA71" />
 
       {/* Main card */}
       <rect x="12" y="44" width="102" height="84" rx="8" fill="#0F2820" stroke="#1F493D" />
@@ -179,23 +179,23 @@ export function ThemeSystemCardPreview({ className = "w-full h-auto", ...props }
       <g clipPath="url(#split-left)">
         <rect width="240" height="140" rx="12" fill="#FCFBF9" />
         <rect x="12" y="12" width="216" height="24" rx="6" fill="#FFFFFF" stroke="#E5E7EB" />
-        <circle cx="24" cy="24" r="5" fill="#0F2922" />
-        <rect x="36" y="21" width="32" height="6" rx="3" fill="#0F2922" />
+        <circle cx="24" cy="24" r="5" fill="#123C32" />
+        <rect x="36" y="21" width="32" height="6" rx="3" fill="#123C32" />
 
         <rect x="12" y="44" width="102" height="84" rx="8" fill="#FFFFFF" stroke="#E5E7EB" />
         <rect x="16" y="48" width="94" height="42" rx="6" fill="#F0F2F1" />
-        <circle cx="88" cy="62" r="10" fill="#E07A5F" fillOpacity="0.2" />
-        <path d="M22 84 L40 68 L60 82 L78 72 L104 88" stroke="#0F2922" strokeWidth="1.5" strokeOpacity="0.3" />
+        <circle cx="88" cy="62" r="10" fill="#C9AA71" fillOpacity="0.2" />
+        <path d="M22 84 L40 68 L60 82 L78 72 L104 88" stroke="#123C32" strokeWidth="1.5" strokeOpacity="0.3" />
         <rect x="18" y="96" width="60" height="6" rx="3" fill="#1A1F1D" />
         <rect x="18" y="106" width="40" height="5" rx="2.5" fill="#5A6460" />
-        <rect x="18" y="116" width="28" height="6" rx="3" fill="#0F2922" />
+        <rect x="18" y="116" width="28" height="6" rx="3" fill="#123C32" />
       </g>
 
       {/* Right side: Dark */}
       <g clipPath="url(#split-right)">
         <rect width="240" height="140" rx="12" fill="#081713" />
         <rect x="12" y="12" width="216" height="24" rx="6" fill="#0F2820" stroke="#1F493D" />
-        <rect x="176" y="19" width="44" height="10" rx="5" fill="#E07A5F" />
+        <rect x="176" y="19" width="44" height="10" rx="5" fill="#C9AA71" />
 
         <rect x="122" y="44" width="106" height="84" rx="8" fill="#0F2820" stroke="#1F493D" />
         <rect x="126" y="48" width="98" height="42" rx="6" fill="#15372D" />
@@ -207,7 +207,7 @@ export function ThemeSystemCardPreview({ className = "w-full h-auto", ...props }
       </g>
 
       {/* Diagonal dividing line */}
-      <line x1="135" y1="0" x2="105" y2="140" stroke="#E07A5F" strokeWidth="2" strokeDasharray="3 3" />
+      <line x1="135" y1="0" x2="105" y2="140" stroke="#C9AA71" strokeWidth="2" strokeDasharray="3 3" />
     </svg>
   );
 }

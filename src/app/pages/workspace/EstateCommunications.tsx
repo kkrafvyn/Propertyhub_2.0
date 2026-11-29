@@ -692,7 +692,7 @@ export function EstateCommunications({
                 <Smartphone className="h-5 w-5 text-amber-500" />
                 <div>
                   <h3 className="font-bold text-sm text-ink">Ghana National SMS Gateway</h3>
-                  <p className="text-xs text-muted-foreground">Hubtel / Arkesel / Twilio routing</p>
+                  <p className="text-xs text-muted-foreground">Transactional SMS through SasuSync</p>
                 </div>
               </div>
               <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-xs font-bold text-emerald-500">

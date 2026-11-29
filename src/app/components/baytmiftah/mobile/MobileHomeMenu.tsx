@@ -58,7 +58,7 @@ export default function MobileHomeMenu({
       />
       <div className="bm-mobile-menu-panel relative z-10 flex h-full w-[min(100%,380px)] flex-col bg-surface shadow-2xl transition-transform duration-300 ease-out">
         {/* Branded Header */}
-        <header className="bm-mobile-menu-header relative overflow-hidden bg-gradient-to-b from-[#0f2922] via-[#14372e] to-[#0f2922] px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-white shadow-md">
+        <header className="bm-mobile-menu-header relative overflow-hidden bg-gradient-to-b from-[#123c32] via-[#14372e] to-[#123c32] px-5 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-white shadow-md">
           <div
             className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-emerald-500/10 blur-2xl"
             aria-hidden
@@ -95,7 +95,7 @@ export default function MobileHomeMenu({
               onClick={onClose}
               className="relative mt-4 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md transition-colors hover:bg-white/15 shadow-sm"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-orange to-[#c45d44] text-sm font-bold text-white shadow-md ring-2 ring-white/20">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#237a57] to-[#123c32] text-sm font-bold text-white shadow-md ring-2 ring-white/20">
                 {getInitials(user)}
               </span>
               <div className="min-w-0 flex-1">

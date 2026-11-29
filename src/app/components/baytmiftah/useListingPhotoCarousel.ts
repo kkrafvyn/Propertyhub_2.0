@@ -9,7 +9,7 @@ export function getListingPhotos(listing: { photos?: string[]; image?: string })
   return [];
 }
 
-export function useListingPhotoCarousel(photos: string[], intervalMs = LISTING_PHOTO_INTERVAL_MS) {
+export function useListingPhotoCarousel(photos: string[], intervalMs = LISTING_PHOTO_INTERVAL_MS, autoPlay = true) {
   const [index, setIndex] = useState(0);
   const photoKey = photos.join("|");
 
@@ -18,12 +18,12 @@ export function useListingPhotoCarousel(photos: string[], intervalMs = LISTING_P
   }, [photoKey]);
 
   useEffect(() => {
-    if (photos.length <= 1) return undefined;
+    if (!autoPlay || photos.length <= 1) return undefined;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % photos.length);
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [photoKey, photos.length, intervalMs]);
+  }, [photoKey, photos.length, intervalMs, autoPlay]);
 
   return [index, setIndex] as const;
 }

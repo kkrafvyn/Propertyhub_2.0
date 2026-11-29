@@ -506,7 +506,7 @@ export function WorkspaceLeases({
                 onClick={() => setStatusFilter(tab.id as any)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
                   isActive
-                    ? "bg-primary text-white shadow-sm shadow-primary/25"
+                    ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
                     : "text-ink-secondary hover:text-ink hover:bg-surface-hover/80"
                 }`}
               >

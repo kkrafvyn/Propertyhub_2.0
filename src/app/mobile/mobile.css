@@ -590,7 +590,10 @@
   border-radius: 32px;
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   padding: 8px 6px 6px;
-  box-shadow: 0 16px 40px -4px rgba(13, 40, 33, 0.14), 0 4px 12px rgba(13, 40, 33, 0.06), var(--border-sheen);
+  box-shadow:
+    0 16px 40px -4px rgba(13, 40, 33, 0.14),
+    0 4px 12px rgba(13, 40, 33, 0.06),
+    var(--border-sheen);
   backdrop-filter: saturate(190%) blur(24px);
   -webkit-backdrop-filter: saturate(190%) blur(24px);
   pointer-events: auto;
@@ -613,7 +616,9 @@
   background: transparent;
   color: var(--ink-muted);
   padding: 4px 2px;
-  transition: color 0.2s ease, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    color 0.2s ease,
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mobile-tab-button:active {
@@ -644,7 +649,8 @@
   inset: 0;
   border-radius: 14px;
   background: color-mix(in srgb, var(--mobile-forest) 14%, transparent);
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--mobile-forest) 20%, transparent);
+  box-shadow: 0 2px 10px
+    color-mix(in srgb, var(--mobile-forest) 20%, transparent);
   animation: mobile-pill-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -723,7 +729,10 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--mobile-tab-bar-offset, calc(92px + env(safe-area-inset-bottom)));
+  bottom: var(
+    --mobile-tab-bar-offset,
+    calc(92px + env(safe-area-inset-bottom))
+  );
   z-index: 55;
   display: flex;
   gap: 8px;
@@ -754,10 +763,16 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--mobile-tab-bar-offset, 92px) + env(safe-area-inset-bottom));
+  bottom: calc(
+    var(--mobile-tab-bar-offset, 92px) + env(safe-area-inset-bottom)
+  );
   z-index: 54;
   padding: 8px 12px 6px;
-  background: linear-gradient(180deg, rgba(15, 41, 34, 0.96), rgba(15, 41, 34, 0.98));
+  background: linear-gradient(
+    180deg,
+    rgba(15, 41, 34, 0.96),
+    rgba(15, 41, 34, 0.98)
+  );
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 -10px 30px rgba(15, 41, 34, 0.18);
 }
@@ -824,8 +839,9 @@
   z-index: 200;
   display: grid;
   place-items: center;
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  padding: max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
   background: rgba(15, 41, 34, 0.92);
   backdrop-filter: blur(8px);
 }

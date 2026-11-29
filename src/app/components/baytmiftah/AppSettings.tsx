@@ -200,7 +200,7 @@ export function ThemePanel() {
                   <div
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
                       isSelected
-                        ? 'border-primary bg-primary text-white shadow-sm'
+                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
                         : 'border-surface-border bg-surface'
                     }`}
                   >

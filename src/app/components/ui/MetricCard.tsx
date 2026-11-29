@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Card } from "./Card";
 import { cn } from "./utils";
 
@@ -33,15 +33,6 @@ const haloClasses: Record<string, string> = {
   primary: "metric-halo-primary",
 };
 
-const glowClasses: Record<string, string> = {
-  emerald: "shadow-[0_0_24px_rgba(16,185,129,0.14)]",
-  amber: "shadow-[0_0_24px_rgba(245,158,11,0.14)]",
-  purple: "shadow-[0_0_24px_rgba(168,85,247,0.14)]",
-  primary: "shadow-[0_0_24px_rgba(16,185,129,0.12)]",
-  indigo: "shadow-[0_0_24px_rgba(99,102,241,0.14)]",
-  terracotta: "shadow-[0_0_24px_rgba(224,122,95,0.14)]",
-};
-
 export function MetricCard({
   title,
   value,
@@ -55,49 +46,44 @@ export function MetricCard({
   className = "",
   glow = false,
 }: MetricCardProps) {
-  const effectiveGlowColor = typeof glow === "string" ? glow : iconColor;
+
+  const Summary = onClick ? "button" : "div";
 
   return (
     <Card
-      variant="glass"
-      hover={Boolean(onClick)}
-      onClick={onClick}
+      variant="metric"
       className={cn(
-        "p-5 transition-all duration-300 relative group",
-        Boolean(glow) && [
-          "border-primary/30",
-          glowClasses[effectiveGlowColor] || glowClasses.primary,
-        ],
+        "p-5 sm:p-6 relative group h-full",
+        Boolean(glow) && "border-primary/30",
         className
       )}
     >
-      {/* Subtle corner shimmer on hover */}
-      <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-white/[0.04] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-
-      <div className="relative flex items-start justify-between gap-3">
+      <Summary {...(onClick ? { type: "button" as const, onClick, "aria-label": title } : {})} className="relative flex w-full items-start justify-between gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-ink-secondary truncate">
+          <p className="text-sm font-medium leading-snug text-ink-secondary">
             {title}
           </p>
 
           <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-ink font-sans leading-none">
+            <span className="text-3xl font-semibold tabular-nums tracking-tight text-ink font-sans leading-tight break-words">
               {value}
             </span>
             {badge}
           </div>
 
           {trend && (
-            <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium">
               <span
                 className={cn(
                   "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold text-[11px]",
-                  trend.isPositive !== false
+                  trend.isPositive === undefined
+                    ? "bg-secondary text-ink-secondary"
+                    : trend.isPositive
                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                     : "bg-red-500/10 text-red-600 dark:text-red-400"
                 )}
               >
-                {trend.isPositive !== false ? (
+                {trend.isPositive === undefined ? null : trend.isPositive ? (
                   <ArrowUpRight className="h-3 w-3 shrink-0" />
                 ) : (
                   <ArrowDownRight className="h-3 w-3 shrink-0" />
@@ -105,13 +91,13 @@ export function MetricCard({
                 {trend.value}
               </span>
               {trend.label && (
-                <span className="text-ink-muted text-[11px] truncate">{trend.label}</span>
+                <span className="text-ink-secondary text-xs leading-relaxed">{trend.label}</span>
               )}
             </div>
           )}
 
-          {subtitle && !trend && (
-            <p className="mt-2 text-[11px] text-ink-muted leading-relaxed truncate">
+          {subtitle && (
+            <p className="mt-2 text-xs text-ink-secondary leading-relaxed">
               {subtitle}
             </p>
           )}
@@ -120,14 +106,14 @@ export function MetricCard({
         {Icon && (
           <div
             className={cn(
-              "metric-halo transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 shrink-0",
+              "metric-halo shrink-0",
               haloClasses[iconColor]
             )}
           >
-            <Icon className="h-5 w-5 shrink-0" />
+            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
           </div>
         )}
-      </div>
+      </Summary>
 
       {action && (
         <div className="mt-4 pt-3 border-t border-surface-border/60">{action}</div>

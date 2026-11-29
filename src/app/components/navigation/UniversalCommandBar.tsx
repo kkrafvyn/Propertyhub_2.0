@@ -245,7 +245,7 @@ export function UniversalCommandBar({
                     <div
                       className={`p-2 rounded-lg ${
                         isSelected
-                          ? "bg-primary text-white"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-surface-subtle border border-surface-border text-ink-muted"
                       }`}
                     >

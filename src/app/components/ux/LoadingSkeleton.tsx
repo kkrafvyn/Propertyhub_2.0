@@ -55,11 +55,11 @@ export function ListSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-export function DashboardStatsSkeleton() {
+export function DashboardStatsSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4" aria-hidden="true">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <Card key={index} className="p-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" role="status" aria-label="Loading summary" aria-busy="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <Card key={index} className="p-6" aria-hidden="true">
           <Skeleton className="h-4 w-24 mb-3" />
           <Skeleton className="h-9 w-16" />
         </Card>

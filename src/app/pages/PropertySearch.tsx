@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams, useLocation, useNavigationType } from "react-router";
 import { SlidersHorizontal, Grid3x3, List, Map, MapPin, Bed, Bath, X, Loader2, Bell, Heart, Search } from "lucide-react";
 import { savedPropertyService } from "../../lib/savedproperty.service";
-import { EmptyState } from "../components/ux";
+import { EmptyState, ErrorState } from "../components/ux";
 import {
   CategoryBar,
   DesktopShell,
@@ -102,6 +102,7 @@ export function PropertySearch() {
   const [showFilters, setShowFilters] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const listingRequest = useRef(0);
   const [listings, setListings] = useState<any[]>([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -218,6 +219,7 @@ export function PropertySearch() {
     const request = ++listingRequest.current;
     try {
       setLoading(true);
+      setLoadError(null);
       const activeFilters = buildFiltersFromSearchParams(searchParams);
       const queryText = searchParams.get("q") || "";
       const searchFilter = {
@@ -246,7 +248,7 @@ export function PropertySearch() {
     } catch (error) {
       if (request !== listingRequest.current) return;
       console.error("Failed to load listings:", error);
-      toast.error(t("searchPage.loadListingsFailed"));
+      setLoadError(t("searchPage.loadListingsFailed"));
     } finally {
       if (request === listingRequest.current) setLoading(false);
     }
@@ -724,9 +726,9 @@ export function PropertySearch() {
                     onClick={() => setViewMode(mode)}
                     aria-label={`${t("searchPage.viewMode")}: ${mode}`}
                     aria-pressed={viewMode === mode}
-                    className={`p-1.5 rounded-lg transition-all duration-150 ${
+                    className={`flex h-11 w-11 items-center justify-center rounded-lg transition-all duration-150 ${
                       viewMode === mode
-                        ? "bg-primary text-white shadow-sm"
+                        ? "bg-primary text-primary-foreground shadow-sm"
                         : "text-ink-secondary hover:text-ink hover:bg-surface-hover"
                     }`}
                   >
@@ -764,7 +766,7 @@ export function PropertySearch() {
                   }}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-all duration-150 ${
                     isActive
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "bg-surface border border-surface-border text-ink-secondary hover:text-ink hover:border-primary/30"
                   }`}
                 >
@@ -849,7 +851,9 @@ export function PropertySearch() {
 
           {/* Properties Grid/List */}
           <div className="flex-1">
-            {loading ? (
+            {loadError ? (
+              <ErrorState message={loadError} onRetry={() => void loadListings()} />
+            ) : loading ? (
               <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <ListingCardSkeleton key={i} />
@@ -1079,7 +1083,7 @@ function SearchFiltersPanel({
                 onClick={() => setFilters({ ...filters, listingType: value })}
                 className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
                   filters.listingType === value
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
                 }`}
               >
@@ -1217,7 +1221,7 @@ function SearchFiltersPanel({
                 onClick={() => setFilters({ ...filters, bedrooms: bed === "Any" ? "" : bed })}
                 className={`rounded-xl px-2 py-2 text-xs font-semibold transition-all ${
                   (filters.bedrooms || "Any") === bed
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
                 }`}
               >
@@ -1237,7 +1241,7 @@ function SearchFiltersPanel({
                 onClick={() => setFilters({ ...filters, bathrooms: bath === "Any" ? "" : bath })}
                 className={`rounded-xl px-2 py-2 text-xs font-semibold transition-all ${
                   (filters.bathrooms || "Any") === bath
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
                 }`}
               >
@@ -1247,7 +1251,7 @@ function SearchFiltersPanel({
           </div>
         </div>
 
-        <div className="border-t border-surface-border pt-5 space-y-2">
+        <div className="sticky bottom-0 z-10 -mx-5 border-t border-surface-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2">
           <Button className="w-full text-xs" size="lg" onClick={onApply}>
             {t("searchPage.applyFilters")}
           </Button>

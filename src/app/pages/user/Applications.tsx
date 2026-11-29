@@ -206,7 +206,7 @@ export function Applications() {
                 onClick={() => setStatusFilter(tab.id as any)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                   isActive
-                    ? "bg-primary text-white shadow-xs"
+                    ? "bg-primary text-primary-foreground shadow-xs"
                     : "text-ink-secondary hover:text-ink hover:bg-surface-hover/80"
                 }`}
               >

@@ -264,7 +264,7 @@ export function Signup() {
         <Button
           type="submit"
           size="lg"
-          className="w-full h-11 text-sm font-semibold bg-white text-neutral-950 hover:bg-neutral-100 lg:bg-neutral-900 lg:text-white lg:hover:bg-neutral-800 lg:dark:bg-white lg:dark:text-neutral-900 lg:dark:hover:bg-neutral-100 rounded-xl transition-all shadow-md"
+          className="w-full h-11 text-sm font-semibold bg-[#237a57] text-white hover:bg-[#1b6246] rounded-xl transition-all shadow-md"
           disabled={loading || !termsAccepted || Boolean(oauthLoadingProvider)}
         >
           {loading ? (

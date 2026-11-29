@@ -125,7 +125,9 @@
 
   .app-btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-surface-border bg-surface px-5 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:bg-surface-hover hover:border-primary/30 hover:text-ink active:scale-[0.98] cursor-pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), var(--border-sheen);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.04),
+      var(--border-sheen);
   }
 
   .workspace-portal {
@@ -194,3 +196,57 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Forest navigation stays legible in either app theme. Scope all local surfaces too,
+   so inline menus and search fields inherit matching foreground/background pairs. */
+.desktop-header,
+.workspace-portal .workspace-sidebar {
+  --surface: var(--palette-forest);
+  --surface-subtle: #1b493d;
+  --surface-hover: #245746;
+  --surface-border: #3e6558;
+  --foreground: var(--palette-ivory);
+  --ink: var(--palette-ivory);
+  --ink-secondary: #d3dfd5;
+  --ink-muted: #c0cfc4;
+  --ink-tertiary: #c0cfc4;
+  --primary: #a5dfbd;
+  --primary-foreground: #123c32;
+  --primary-hover: #bce8ce;
+  --nav-selected-bg: #245746;
+  --nav-selected-text: var(--palette-ivory);
+  --brand-forest: var(--palette-ivory);
+  --brand-accent: #a5dfbd;
+  --border: #3e6558;
+  --input-background: #1b493d;
+  --ring: #c9aa71;
+  --focus-ring: #c9aa71;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.workspace-portal .workspace-nav-link.active {
+  box-shadow: inset 3px 0 0 var(--palette-gold);
+}
+
+/* Shared card interactions: static surfaces stay still; actions have visible focus. */
+.bm-card { box-shadow: 0 1px 2px rgb(0 0 0 / 3%); transition: border-color 160ms ease, background-color 160ms ease; }
+.bm-card-actionable:hover { border-color: var(--primary); }
+.bm-card-actionable:focus-visible, .consumer-stat-link:focus-visible, .listing-title-link:focus-visible,
+.listing-photo-control:focus-visible, .workspace-work-item:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 4px;
+}
+.marketplace-property-card { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+.marketplace-property-card:focus-within { border-color: var(--primary); }
+.listing-card-media { flex-shrink: 0; }
+.listing-photo-control { transition: background-color 160ms ease, color 160ms ease; }
+.listing-photo-control:hover { background-color: var(--primary); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bm-card-lift:hover { transform: translateY(-2px); }
+  .bm-card-lift { transition: border-color 160ms ease, transform 160ms ease; }
+}
+@media (max-width: 767px) {
+  .desktop-filters-panel { position: relative; top: auto; max-height: calc(100dvh - 2rem); border-radius: 0; }
+}
+
+.bm-card[data-card-variant="outline"] { box-shadow: none; }

@@ -1,70 +1,46 @@
-type HtmlDivProps = Omit<React.HTMLAttributes<HTMLDivElement>, "children">;
+import type { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from "react";
 
-export type CardVariant =
-  | "default"
-  | "glass"
-  | "gradient"
-  | "interactive"
-  | "glow"
-  | "metric"
-  | "outline";
-
+type HtmlDivProps = Omit<HTMLAttributes<HTMLDivElement>, "children">;
+export type CardVariant = "default" | "glass" | "gradient" | "interactive" | "glow" | "metric" | "outline";
 interface CardProps extends HtmlDivProps {
-  children: React.ReactNode;
+  children: ReactNode;
   variant?: CardVariant;
   hover?: boolean;
 }
 
-const variantStyles: Record<CardVariant, string> = {
-  default:
-    "bg-card/95 dark:bg-card/85 backdrop-blur-md border border-border/80 dark:border-white/[0.08] shadow-xs hover:shadow-card transition-all duration-300",
-  glass:
-    "bg-surface/85 dark:bg-card/75 backdrop-blur-xl border border-surface-border/80 dark:border-white/10 shadow-glass-card hover:shadow-glass-hover hover:border-primary/30 transition-all duration-300",
-  gradient:
-    "bg-gradient-to-br from-surface via-surface/90 to-surface-subtle dark:from-card dark:via-card/90 dark:to-surface-subtle/40 backdrop-blur-xl border border-surface-border dark:border-white/10 shadow-card hover:shadow-card-hover transition-all duration-300",
-  interactive:
-    "bg-surface/90 dark:bg-card/80 backdrop-blur-lg border border-surface-border dark:border-white/10 cursor-pointer shadow-xs hover:shadow-card-hover hover:border-primary/40 hover:-translate-y-1 active:translate-y-0 transition-all duration-200",
-  glow:
-    "bg-surface/95 dark:bg-card/90 backdrop-blur-xl border border-primary/20 dark:border-primary/30 shadow-[0_0_24px_rgba(16,185,129,0.12)] hover:shadow-[0_0_32px_rgba(16,185,129,0.22)] transition-all duration-300",
-  metric:
-    "bg-surface/90 dark:bg-card/85 backdrop-blur-xl border border-surface-border/90 dark:border-white/[0.08] shadow-card hover:border-primary/30 hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300",
-  outline:
-    "bg-transparent border border-surface-border dark:border-white/10 shadow-none transition-colors duration-200",
+// Keep legacy variant names compatible while sharing a small set of surfaces.
+const surfaces: Record<CardVariant, string> = {
+  default: "bg-card border-surface-border",
+  glass: "bg-card border-surface-border",
+  gradient: "bg-card border-surface-border",
+  interactive: "bg-card border-surface-border",
+  glow: "bg-card border-primary/30",
+  metric: "bg-card border-surface-border",
+  outline: "bg-transparent border-surface-border shadow-none",
 };
 
-export function Card({
-  children,
-  variant = "default",
-  hover = false,
-  className = "",
-  onClick,
-  style,
-  ...props
-}: CardProps) {
-  const baseClasses =
-    "relative rounded-2xl overflow-hidden";
-  const hoverClasses =
-    hover && variant !== "interactive"
-      ? "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover hover:border-primary/30 active:translate-y-0 transition-all duration-200"
-      : "";
-
-  return (
-    <div
-      className={`${baseClasses} ${variantStyles[variant] || variantStyles.default} ${hoverClasses} ${className}`}
-      onClick={onClick}
-      style={{
-        boxShadow:
-          variant === "glass"
-            ? "var(--shadow-glass-card), var(--border-sheen)"
-            : variant === "metric" || variant === "gradient"
-            ? "var(--shadow-card), var(--border-sheen)"
-            : undefined,
-        ...style,
-      }}
-      {...props}
-    >
-      {children}
-    </div>
-  );
+export function Card({ children, variant = "default", hover = false, className = "", onClick, onKeyDown, role, tabIndex, ...props }: CardProps) {
+  const actionable = Boolean(onClick);
+  const keyboardClick = (event: KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (!event.defaultPrevented && event.target === event.currentTarget && actionable && (!role || role === "button") && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      event.currentTarget.click();
+    }
+  };
+  const activate = (event: MouseEvent<HTMLDivElement>) => {
+    const control = event.target instanceof Element ? event.target.closest('a, button, input, select, textarea, [role="button"]') : null;
+    if (control && control !== event.currentTarget && event.currentTarget.contains(control)) return;
+    onClick?.(event);
+  };
+  return <div
+    {...props}
+    data-card="true"
+    data-card-variant={variant}
+    className={`bm-card relative min-w-0 rounded-2xl border ${surfaces[variant]} ${actionable ? "bm-card-actionable cursor-pointer" : ""} ${actionable && hover ? "bm-card-lift" : ""} ${className}`}
+    role={role ?? (actionable ? "button" : undefined)}
+    tabIndex={tabIndex ?? (actionable ? 0 : undefined)}
+    onClick={onClick ? activate : undefined}
+    onKeyDown={keyboardClick}
+  >{children}</div>;
 }
-

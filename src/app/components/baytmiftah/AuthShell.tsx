@@ -16,28 +16,32 @@ const CAROUSEL_SLIDES: CarouselSlide[] = [
     image:
       "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1600&q=85",
     title: "The Architecture of Trust",
-    subtitle: "End-to-end lease governance, autonomous SLA dispatch, and verifiable ownership ledgers.",
+    subtitle:
+      "End-to-end lease governance, autonomous SLA dispatch, and verifiable ownership ledgers.",
     location: "Airport Hills • Executive Enclaves",
   },
   {
     image:
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=85",
     title: "Deterministic Financial Rigor",
-    subtitle: "Automated rental waterfall distributions, statutory GRA withholding, and immutable double-entry sub-ledgers.",
+    subtitle:
+      "Automated rental waterfall distributions, statutory GRA withholding, and immutable double-entry sub-ledgers.",
     location: "Cantonments • Signature Residences",
   },
   {
     image:
       "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85",
     title: "Living Enterprise Ecosystems",
-    subtitle: "Specialized AI workforce operating 24/7 across leasing, collections, and predictive maintenance triage.",
+    subtitle:
+      "Specialized AI workforce operating 24/7 across leasing, collections, and predictive maintenance triage.",
     location: "East Legon • Prime Sanctuaries",
   },
   {
     image:
       "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1600&q=85",
     title: "Curated Luxury & Discovery",
-    subtitle: "Privacy-preserving public exploration paired with certified biometric digital agreements.",
+    subtitle:
+      "Privacy-preserving public exploration paired with certified biometric digital agreements.",
     location: "Ridge & Roman Ridge • High-Value Portfolios",
   },
 ];
@@ -67,14 +71,16 @@ export function AuthShell({
   const slide = CAROUSEL_SLIDES[currentSlide];
 
   return (
-    <div className="auth-shell min-h-[100dvh] flex bg-neutral-950 lg:bg-background text-foreground font-sans antialiased relative overflow-hidden">
+    <div className="auth-shell min-h-[100dvh] flex bg-[var(--palette-forest)] lg:bg-background text-foreground font-sans antialiased relative overflow-hidden">
       {/* Mobile Full-Bleed Animated Carousel Background */}
       <div className="lg:hidden absolute inset-0 z-0 select-none overflow-hidden">
         {CAROUSEL_SLIDES.map((s, idx) => (
           <div
             key={idx}
             className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              idx === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
+              idx === currentSlide
+                ? "opacity-100 scale-100"
+                : "opacity-0 scale-105"
             } transform transition-transform duration-10000 ease-out`}
           >
             <img
@@ -82,7 +88,7 @@ export function AuthShell({
               alt=""
               className="w-full h-full object-cover brightness-[0.55] contrast-[1.05]"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-neutral-950/80 via-neutral-950/50 to-neutral-950/90" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#123c32]/80 via-[#123c32]/50 to-[#123c32]/90" />
           </div>
         ))}
       </div>
@@ -102,12 +108,20 @@ export function AuthShell({
         </div>
 
         {/* Form Container */}
-        <main id="main-content" tabIndex={-1} className="my-auto py-6 sm:py-10 w-full max-w-md mx-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="my-auto py-6 sm:py-10 w-full max-w-md mx-auto"
+        >
           {/* Brand Identity */}
           <div className="mb-6 sm:mb-8">
             <div className="mb-6">
-              <div className="lg:hidden"><Logo to="/" inverted /></div>
-              <div className="hidden lg:block"><Logo to="/" /></div>
+              <div className="lg:hidden">
+                <Logo to="/" inverted />
+              </div>
+              <div className="hidden lg:block">
+                <Logo to="/" />
+              </div>
             </div>
 
             <h1 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-white lg:text-foreground">
@@ -119,7 +133,7 @@ export function AuthShell({
           </div>
 
           {/* Form Content Card on Mobile */}
-          <div className="bg-neutral-900/80 lg:bg-transparent backdrop-blur-xl lg:backdrop-blur-none border border-white/10 lg:border-none p-6 sm:p-8 lg:p-0 rounded-3xl shadow-2xl lg:shadow-none space-y-6">
+          <div className="bg-[#123c32]/90 lg:bg-transparent backdrop-blur-xl lg:backdrop-blur-none border border-white/10 lg:border-none p-6 sm:p-8 lg:p-0 rounded-3xl shadow-2xl lg:shadow-none space-y-6">
             {children}
           </div>
 
@@ -137,13 +151,15 @@ export function AuthShell({
       </div>
 
       {/* Right Architectural Photography Carousel (Desktop) */}
-      <div className="hidden lg:flex flex-1 relative bg-neutral-950 overflow-hidden select-none">
+      <div className="hidden lg:flex flex-1 relative bg-[var(--palette-forest)] overflow-hidden select-none">
         {/* Background Images with Smooth Cross-Fade */}
         {CAROUSEL_SLIDES.map((s, idx) => (
           <div
             key={idx}
             className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-              idx === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"
+              idx === currentSlide
+                ? "opacity-100 scale-100"
+                : "opacity-0 scale-105 pointer-events-none"
             } transform transition-transform duration-10000 ease-out`}
           >
             <img
@@ -152,8 +168,8 @@ export function AuthShell({
               className="w-full h-full object-cover brightness-[0.72] contrast-[1.05]"
             />
             {/* Cinematic Gradient Vignette */}
-            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-neutral-950/20" />
-            <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/50 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#123c32] via-[#123c32]/40 to-[#123c32]/20" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#123c32]/50 via-transparent to-transparent" />
           </div>
         ))}
 
