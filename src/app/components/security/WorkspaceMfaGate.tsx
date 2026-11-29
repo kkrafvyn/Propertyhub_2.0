@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router";
 import { PageLoadingSkeleton } from "../ux";
 import {
   hasMfaAssurance,
+  hasWorkspaceMfaSkip,
   workspaceRoleRequiresMfa,
 } from "../../../lib/security/mfa";
 
@@ -25,6 +26,17 @@ export function WorkspaceMfaGate({
 
     const verify = async () => {
       if (!workspaceRoleRequiresMfa(role, permissions)) {
+        if (!cancelled) {
+          setAllowed(true);
+          setReady(true);
+        }
+        return;
+      }
+
+      // Deferral only bypasses the workspace onboarding gate for this session.
+      // Platform administration and sensitive server-side operations still
+      // independently require two-factor assurance.
+      if (hasWorkspaceMfaSkip()) {
         if (!cancelled) {
           setAllowed(true);
           setReady(true);

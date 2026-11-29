@@ -306,6 +306,8 @@ const INTENTIONAL_ZERO_POLICY_TABLES = new Set([
   'public.estate_visitor_pass_attempts',
   'public.estate_visitor_pass_policies',
   'public.fraud_reports',
+  // Written through a guarded RPC; raw client reads are deliberately denied.
+  'public.growth_funnel_events',
   'public.image_hashes',
   'public.kyc_provider_webhook_events',
   'public.legal_policy_bundles',

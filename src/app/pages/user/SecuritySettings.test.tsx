@@ -27,6 +27,7 @@ vi.mock("@capacitor/core", () => ({
 }));
 vi.mock("../../../lib/supabase", () => ({
   supabase: {
+    rpc: async () => ({ data: [], error: null }),
     auth: { mfa: mocks.mfa },
     from: () => {
       const query = {

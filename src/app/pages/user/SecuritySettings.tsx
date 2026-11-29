@@ -1,3 +1,4 @@
+import { AccountRecoveryAlerts } from "../../components/security/AccountRecoveryAlerts";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Capacitor } from "@capacitor/core";
@@ -11,7 +12,10 @@ import {
 } from "../../../lib/security/session-tracking";
 import { nativePluginsService } from "../../../lib/native-plugins.service";
 import { WORKSPACE_ENTRY_PATH } from "../../../lib/workspace";
-import { clearWorkspaceMfaSkip } from "../../../lib/security/mfa";
+import {
+  clearWorkspaceMfaSkip,
+  setWorkspaceMfaSkip,
+} from "../../../lib/security/mfa";
 import {
   TwoFactorPanel,
   type AuthenticatorFactor,
@@ -152,6 +156,15 @@ export function SecuritySettingsPage() {
     }
     if (returnTo?.startsWith("/admin")) return returnTo;
     return "/admin";
+  };
+
+  const skipWorkspaceMfaForSession = () => {
+    setWorkspaceMfaSkip();
+    const returnTo = (location.state as { from?: string } | null)?.from;
+    navigate(
+      returnTo?.startsWith("/workspace") ? returnTo : WORKSPACE_ENTRY_PATH,
+      { replace: true },
+    );
   };
 
   useEffect(() => {
@@ -454,9 +467,19 @@ export function SecuritySettingsPage() {
                       : t("securityPage.workspaceMfaEnrollCta")}
                   </Button>
                 ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={skipWorkspaceMfaForSession}
+                  disabled={enrolling || verifyingEnrollment || cancellingEnrollment}
+                >
+                  Skip for now
+                </Button>
               </div>
             </Card>
           ) : null}
+
+          {user ? <AccountRecoveryAlerts userId={user.id} /> : null}
 
           <Card className="space-y-2 p-5">
             <h2 className="font-semibold">
@@ -469,7 +492,7 @@ export function SecuritySettingsPage() {
             </p>
             <a
               className="inline-block text-sm font-semibold text-primary underline"
-              href="/help"
+              href="/app/support"
             >
               Get account recovery help
             </a>
