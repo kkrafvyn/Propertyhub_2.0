@@ -1,3 +1,4 @@
+import { growthAnalytics } from "../../../lib/growth-analytics";
 import { Textarea } from "@/app/components/ui/textarea";
 import { NativeSelectControl } from "@/app/components/ui/NativeSelect";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -220,6 +221,7 @@ export function WorkspaceEntry() {
         policyVersion: LEGAL_POLICY_VERSION,
       });
 
+      void growthAnalytics.track("enrollment_submitted");
       const pending = await enrollmentService.getPendingRequest(user.id);
       setPendingEnrollment(pending);
       setEnrollmentHistory(await enrollmentService.getMyRequests(user.id));

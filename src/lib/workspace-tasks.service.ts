@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { growthAnalytics } from "./growth-analytics";
 
 export const workspaceTasksService = {
   async getOrganizationTasks(organizationId: string, status?: string) {
@@ -76,6 +77,7 @@ export const workspaceTasksService = {
       .single();
 
     if (error) throw error;
+    if (status === "completed" && data?.organization_id) void growthAnalytics.track("first_task_completed", data.organization_id);
     return data;
   },
 };

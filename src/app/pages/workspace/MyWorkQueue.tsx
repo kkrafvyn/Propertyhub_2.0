@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Loader2, Inbox } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "../../components/ui/Card";
@@ -21,50 +21,52 @@ export function MyWorkQueue({
   const { user } = useAuth();
   const { organizationSlug } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const priorities = { urgent: "critical", attention: "high", pending: "medium", scheduled: "low" } as const;
+  const priorityKey = searchParams.get("priority") || "";
+  const priority = priorities[priorityKey as keyof typeof priorities];
   const isExecutive = orgActivityService.isExecutiveRole(currentRole);
   const [scope, setScope] = useState<"org" | "mine">(isExecutive ? "org" : "mine");
   const [items, setItems] = useState<WorkItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const effectiveScope = isExecutive ? scope : "mine";
 
   useEffect(() => {
     setScope(isExecutive ? "org" : "mine");
   }, [isExecutive]);
 
-  const loadQueue = async () => {
+  useEffect(() => {
+    let active = true;
+    setItems([]);
+    setLoadError(null);
     if (!organizationId) {
+      setLoadError("Select an organization to load work.");
       setLoading(false);
       return;
     }
-    try {
-      setLoading(true);
-      setLoadError(null);
-      const rows =
-        scope === "org"
-          ? await workQueueService.getOrgWork(organizationId)
-          : await workQueueService.getMyWork(organizationId, user?.id);
-      setItems(rows);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Unable to load work queue.";
+    setLoading(true);
+    const request = effectiveScope === "org"
+      ? workQueueService.getOrgWork(organizationId)
+      : workQueueService.getMyWork(organizationId, user?.id);
+    void request.then(rows => { if (active) setItems(rows); }).catch(error => {
+      if (!active) return;
+      const message = error instanceof Error ? error.message : "Unable to load work queue.";
       setLoadError(message);
       toast.error(message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadQueue();
-  }, [organizationId, user?.id, scope]);
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [organizationId, user?.id, effectiveScope, refreshVersion]);
 
   const open = (item: WorkItem) => {
     if (organizationSlug) navigate(`/workspace/${organizationSlug}/${item.href}`);
   };
 
-  const title = scope === "org" ? "Team work" : "My work";
+  const visibleItems = priority ? items.filter(item => item.urgency === priority) : items;
+  const title = effectiveScope === "org" ? "Team work" : "My work";
   const description =
-    scope === "org"
+    effectiveScope === "org"
       ? "Organization-wide approvals, exceptions, AI decisions, and open tasks."
       : "Unified queue of pending approvals, exceptions, AI decisions, and assigned tasks.";
 
@@ -101,10 +103,13 @@ export function MyWorkQueue({
         ) : null
       }
     >
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Work priority">
+        {[["", "All work"], ["urgent", "Urgent"], ["attention", "Needs attention"], ["pending", "Needs review"], ["scheduled", "Routine"]].map(([value, label]) => <Button key={value} size="sm" variant={(priority ? priorityKey : "") === value ? "default" : "outline"} aria-pressed={(priority ? priorityKey : "") === value} onClick={() => { const next = new URLSearchParams(searchParams); if (value) next.set("priority", value); else next.delete("priority"); setSearchParams(next, { replace: true }); }}>{label}</Button>)}
+      </div>
       <OperationalQueryState
         phase={queryPhase}
         errorMessage={loadError ?? undefined}
-        onRetry={() => void loadQueue()}
+        onRetry={() => setRefreshVersion(value => value + 1)}
         loadingFallback={
           <div className="flex items-center gap-2 text-sm text-muted-foreground py-12 justify-center">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading queue…
@@ -115,11 +120,12 @@ export function MyWorkQueue({
         emptyDescription="Pending approvals, exceptions, and assigned tasks will appear here."
       >
         <div className="space-y-2">
-          {items.map((item) => (
+          {items.length > 0 && visibleItems.length === 0 && <p role="status" className="rounded-xl border border-surface-border p-6 text-sm text-ink-secondary">No items at this priority. Choose All work to see the rest of your queue.</p>}
+          {visibleItems.map((item) => (
             <button
               key={item.id}
               onClick={() => open(item)}
-              className="w-full text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/40"
+              className="workspace-work-item w-full text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/40"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-sm">{item.title}</span>

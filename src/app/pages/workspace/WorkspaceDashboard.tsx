@@ -543,6 +543,7 @@ export function WorkspaceDashboard({
           <>
             <MetricCard
               title="Listed units"
+              action={<Link to={`${workspaceBasePath}/listings`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review listings<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={listedCount} />}
               subtitle={`${listings.length} total listings`}
               icon={Building2}
@@ -551,6 +552,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Active leads"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review leads<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={activeLeadsCount} />}
               subtitle="Open deal cases"
               icon={Users}
@@ -559,6 +561,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Total collected"
+              action={<Link to={`${workspaceBasePath}/payments`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review payments<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={currencyFormatter.format(collectedRevenue)}
               subtitle={`${successfulPayments.length} successful payments`}
               icon={CreditCard}
@@ -566,6 +569,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Pipeline value"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review pipeline<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={currencyFormatter.format(revenuePipeline)}
               subtitle="Sum of open deal listing prices"
               icon={Coins}
@@ -578,6 +582,7 @@ export function WorkspaceDashboard({
           <>
             <MetricCard
               title="Listed units"
+              action={<Link to={`${workspaceBasePath}/listings`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review listings<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={listedCount} />}
               subtitle={`${listings.length} in portfolio`}
               icon={Building2}
@@ -586,6 +591,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Team members"
+              action={<Link to={`${workspaceBasePath}/team`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">View team<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={membersCount} />}
               subtitle="Organization roster"
               icon={Users}
@@ -593,6 +599,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Upcoming viewings"
+              action={<Link to={`${workspaceBasePath}/calendar`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">View calendar<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={upcomingViewings.length} />}
               subtitle="Scheduled viewings"
               icon={CalendarDays}
@@ -600,6 +607,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Active leads"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review leads<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={activeLeadsCount} />}
               subtitle="Open deal cases"
               icon={Wrench}
@@ -611,6 +619,7 @@ export function WorkspaceDashboard({
           <>
             <MetricCard
               title="Active inbound leads"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review leads<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={activeLeadsCount} />}
               subtitle="Open deal cases"
               icon={Users}
@@ -619,6 +628,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Viewings scheduled"
+              action={<Link to={`${workspaceBasePath}/calendar`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">View calendar<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={upcomingViewings.length} />}
               subtitle="Upcoming appointments"
               icon={CalendarDays}
@@ -626,6 +636,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Listed inventory"
+              action={<Link to={`${workspaceBasePath}/listings`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review listings<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={listedCount} />}
               subtitle="Active public listings"
               icon={Building2}
@@ -633,6 +644,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Pipeline value"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review pipeline<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={currencyFormatter.format(revenuePipeline)}
               subtitle="Open deal listing prices"
               icon={Coins}
@@ -645,6 +657,7 @@ export function WorkspaceDashboard({
           <>
             <MetricCard
               title="Listed units"
+              action={<Link to={`${workspaceBasePath}/listings`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review listings<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={listedCount} />}
               subtitle={`${listings.length} total listings`}
               icon={Building2}
@@ -653,6 +666,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Active leads"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review leads<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={activeLeadsCount} />}
               subtitle="Open deal cases"
               icon={LineChart}
@@ -660,6 +674,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Successful payments"
+              action={<Link to={`${workspaceBasePath}/payments`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review payments<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={<AnimatedNumber value={successfulPayments.length} />}
               subtitle="Collected transactions"
               icon={ShieldCheck}
@@ -667,6 +682,7 @@ export function WorkspaceDashboard({
             />
             <MetricCard
               title="Revenue pipeline"
+              action={<Link to={`${workspaceBasePath}/leads`} className="inline-flex min-h-11 w-full items-center justify-between gap-2 text-sm font-medium text-primary hover:underline">Review pipeline<ChevronRight className="h-4 w-4" aria-hidden="true" /></Link>}
               value={currencyFormatter.format(revenuePipeline)}
               subtitle="Open deal listing prices"
               icon={CreditCard}

@@ -1,3 +1,4 @@
+import { growthAnalytics } from "../../lib/growth-analytics";
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { User } from '@supabase/supabase-js'
@@ -300,6 +301,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user?.id, role])
 
+  useEffect(() => {
+    if (!user) return;
+    const flush = () => {
+      if (user.email_confirmed_at) void growthAnalytics.track("account_verified");
+      else void growthAnalytics.flush();
+    };
+    flush();
+    window.addEventListener("bm:cookie-consent", flush);
+    return () => window.removeEventListener("bm:cookie-consent", flush);
+  }, [user?.id, user?.email_confirmed_at]);
+
   const signUp = async (
     email: string,
     password: string,
@@ -325,6 +337,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.session && data.user?.email) {
         await userService.ensureUserProfile(data.user.id, data.user.email, fullName)
       }
+      if (data.user) void growthAnalytics.track("signup_completed", null, data.user.id)
       return { user: data.user ?? null }
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Sign up failed'))

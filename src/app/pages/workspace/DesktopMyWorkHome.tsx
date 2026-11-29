@@ -9,6 +9,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { DashboardStatsSkeleton, ErrorState, ListSkeleton } from "../../components/ux";
 import { Card } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/badge";
@@ -43,9 +44,13 @@ export function DesktopMyWorkHome({
   const isExecutive = orgActivityService.isExecutiveRole(currentRole);
   const [items, setItems] = useState<WorkItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(null);
     const load = isExecutive
       ? workQueueService.getOrgWork(organization.id)
       : workQueueService.getMyWork(organization.id, user?.id);
@@ -53,13 +58,16 @@ export function DesktopMyWorkHome({
       .then((rows) => {
         if (active) setItems(rows);
       })
+      .catch(() => {
+        if (active) setLoadError("We couldn’t load your work queue. Your records have not been changed.");
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [organization.id, user?.id, isExecutive]);
+  }, [organization.id, user?.id, isExecutive, reload]);
 
   const counts = useMemo(() => {
     const buckets = { urgent: 0, attention: 0, pending: 0, scheduled: 0 };
@@ -106,40 +114,36 @@ export function DesktopMyWorkHome({
         </p>
         <h1 className="text-3xl font-bold tracking-tight text-foreground">What needs your attention?</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Command → Work → Context → Action. Your professional workstation for deep operational work.
+          Start with urgent items, pick up open work, or jump to a workspace tool.
         </p>
       </div>
 
       <section>
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Today</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Card className="p-4 border-red-500/30 bg-red-500/5">
-            <p className="text-2xl font-bold text-red-600 dark:text-red-400">{counts.urgent}</p>
-            <p className="text-xs text-muted-foreground mt-1">Urgent</p>
-          </Card>
-          <Card className="p-4 border-orange-500/30 bg-orange-500/5">
-            <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">{counts.attention}</p>
-            <p className="text-xs text-muted-foreground mt-1">Need attention</p>
-          </Card>
-          <Card className="p-4 border-amber-500/30 bg-amber-500/5">
-            <p className="text-2xl font-bold text-amber-600 dark:text-amber-400">{counts.pending}</p>
-            <p className="text-xs text-muted-foreground mt-1">Pending approval</p>
-          </Card>
-          <Card className="p-4 border-blue-500/30 bg-blue-500/5">
-            <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{counts.scheduled}</p>
-            <p className="text-xs text-muted-foreground mt-1">Scheduled</p>
-          </Card>
-        </div>
+        {loadError ? <ErrorState message={loadError} onRetry={() => setReload(value => value + 1)} /> : loading ? <DashboardStatsSkeleton /> : <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {([
+            ["urgent", "Urgent", "text-destructive"],
+            ["attention", "Needs attention", "text-primary"],
+            ["pending", "Needs review", "text-ink"],
+            ["scheduled", "Routine", "text-ink"],
+          ] as const).map(([key, label, tone]) => <Link key={key} to={`${workspaceBasePath}/my-work?priority=${key}`} className="workspace-work-item rounded-2xl">
+            <Card className="h-full p-4 hover:border-primary/40">
+              <p className={`text-3xl font-semibold tabular-nums ${tone}`}>{counts[key]}</p>
+              <p className="mt-1 text-sm text-ink-secondary">{label}</p>
+              <p className="mt-4 flex items-center justify-between border-t border-surface-border pt-3 text-xs font-medium text-primary">Review items<ArrowRight className="h-4 w-4" aria-hidden="true" /></p>
+            </Card>
+          </Link>)}
+        </div>}
       </section>
 
       <section className="grid lg:grid-cols-2 gap-6">
         <Card className="p-5">
           <div className="flex items-center gap-2 mb-4">
             <Sparkles className="h-4 w-4 text-amber-500" />
-            <h2 className="font-semibold">AI Briefing</h2>
+            <h2 className="font-semibold">Queue briefing</h2>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
-            {briefing.map((line) => (
+            {(loading ? ["Loading your queue summary…"] : loadError ? ["Queue summary is unavailable. Retry loading your work above."] : briefing).map((line) => (
               <li key={line} className="flex items-start gap-2">
                 <Bot className="h-4 w-4 shrink-0 mt-0.5 text-emerald-500" />
                 <span>{line}</span>
@@ -169,7 +173,7 @@ export function DesktopMyWorkHome({
               <Link
                 key={link.slug}
                 to={`${workspaceBasePath}/${link.slug}`}
-                className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/50 transition"
+                className="workspace-work-item flex min-h-11 items-center rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted/50 transition-colors"
               >
                 {link.label}
               </Link>
@@ -188,11 +192,8 @@ export function DesktopMyWorkHome({
           </Link>
         </div>
 
-        {loading ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground py-8">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Loading your queue…
-          </div>
+        {loadError ? null : loading ? (
+          <ListSkeleton rows={3} />
         ) : items.length === 0 ? (
           <Card className="p-8 text-center text-sm text-muted-foreground">
             <CheckCircle2 className="h-8 w-8 mx-auto mb-2 text-emerald-500 opacity-80" />
@@ -205,7 +206,7 @@ export function DesktopMyWorkHome({
                 key={item.id}
                 type="button"
                 onClick={() => openItem(item)}
-                className="w-full text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/40 transition"
+                className="workspace-work-item w-full text-left rounded-xl border border-border bg-card p-4 hover:bg-muted/40 transition-colors"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0">
@@ -214,10 +215,10 @@ export function DesktopMyWorkHome({
                     ) : (
                       <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                     )}
-                    <span className="font-medium text-sm truncate">{item.title}</span>
+                    <span className="font-medium text-sm line-clamp-2">{item.title}</span>
                   </div>
                   <Badge variant="outline" className="capitalize shrink-0">
-                    {item.kind.replace(/_/g, " ")}
+                    {item.urgency === "critical" ? "Urgent · " : item.urgency === "high" ? "Attention · " : ""}{item.kind.replace(/_/g, " ")}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-2 pl-6">{item.subtitle}</p>

@@ -1,5 +1,5 @@
-import { approvalCenterService, type PendingApprovalItem } from "./approval-center.service";
-import { exceptionCenterService, type OperationalException } from "./exception-center.service";
+import { approvalCenterService } from "./approval-center.service";
+import { exceptionCenterService } from "./exception-center.service";
 import { agenticAIOrchestratorService } from "./agentic-ai-orchestrator.service";
 import { supabase } from "./supabase";
 
@@ -19,6 +19,7 @@ export interface WorkItem {
 
 export const workQueueService = {
   async getMyWork(organizationId: string, userId?: string): Promise<WorkItem[]> {
+    if (!userId) throw new Error("Sign in to load your assigned work");
     return this.getWorkQueue(organizationId, { userId, scope: "mine" });
   },
 
@@ -30,12 +31,14 @@ export const workQueueService = {
     organizationId: string,
     options: { userId?: string; scope?: "mine" | "org" } = {},
   ): Promise<WorkItem[]> {
-    const items: WorkItem[] = [];
     const scope = options.scope || "mine";
+    if (!organizationId) throw new Error("Select an organization to load work");
+    if (scope === "mine" && !options.userId) throw new Error("Sign in to load your assigned work");
+    const items: WorkItem[] = [];
 
     const [approvals, exceptions] = await Promise.all([
-      approvalCenterService.getPendingApprovals(organizationId).catch(() => [] as PendingApprovalItem[]),
-      exceptionCenterService.getOperationalExceptions(organizationId).catch(() => [] as OperationalException[]),
+      approvalCenterService.getPendingApprovals(organizationId),
+      exceptionCenterService.getOperationalExceptions(organizationId),
     ]);
 
     for (const a of approvals) {
@@ -91,20 +94,22 @@ export const workQueueService = {
       taskQuery = taskQuery.eq("assigned_to", options.userId);
     }
 
-    const { data: tasks } = await taskQuery;
+    const { data: tasks, error: taskError } = await taskQuery;
+    if (taskError) throw taskError;
     for (const t of (tasks || []) as any[]) {
       items.push({
         id: `task-${t.id}`,
         kind: "task",
         title: t.title || "Open task",
         subtitle: t.due_at ? `Due ${new Date(t.due_at).toLocaleDateString()}` : t.status,
-        urgency: "medium",
+        urgency: t.due_at && Number.isFinite(Date.parse(t.due_at)) && Date.parse(t.due_at) < Date.now() ? "high" : "medium",
         href: "tasks",
         createdAt: t.created_at,
       });
     }
 
-    items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    const priority = { critical: 0, high: 1, medium: 2, low: 3 };
+    items.sort((a, b) => priority[a.urgency] - priority[b.urgency] || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     return items;
   },
 };

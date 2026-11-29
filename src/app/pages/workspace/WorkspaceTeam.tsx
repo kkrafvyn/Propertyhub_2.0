@@ -29,6 +29,7 @@ import {
 import type { Database } from "../../../lib/database.types";
 import { communicationService } from "../../../lib/communication.service";
 import { organizationService } from "../../../lib/organization.service";
+import { growthAnalytics } from "../../../lib/growth-analytics";
 import {
   WORKSPACE_PERMISSION_LABELS,
 } from "../../../lib/workspace-permissions";
@@ -222,6 +223,7 @@ export function WorkspaceTeam({
         role: inviteRole as never,
         appUrl: typeof window !== "undefined" ? window.location.origin : undefined,
       });
+      void growthAnalytics.track("first_staff_invited", organization.id);
 
       setInviteEmail("");
       setInviteRole(assignableRoles[0] || "property_manager");

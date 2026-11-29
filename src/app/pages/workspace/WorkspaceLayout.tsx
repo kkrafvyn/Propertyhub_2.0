@@ -101,6 +101,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import type { Database as DatabaseTypes } from "../../../lib/database.types";
 import { organizationService } from "../../../lib/organization.service";
+import { orgActivityService } from "../../../lib/org-activity.service";
 import { ErrorState, PageLoadingSkeleton } from "../../components/ux";
 import { SignatureActionBanner } from "../../components/ux/SignatureActionBanner";
 import { hasPlatformConsoleAccess } from "../../../lib/platform-access";
@@ -215,6 +216,7 @@ const CompanyKnowledgeHub = lazyNamed(() => import("./CompanyKnowledgeHub"), "Co
 const EvidenceCenter = lazyNamed(() => import("./EvidenceCenter"), "EvidenceCenter");
 const ProductivityWorkspace = lazyNamed(() => import("./ProductivityWorkspace"), "ProductivityWorkspace");
 const MyWorkQueue = lazyNamed(() => import("./MyWorkQueue"), "MyWorkQueue");
+const WorkspaceActivationChecklist = lazyNamed(() => import("../../components/workspace/WorkspaceActivationChecklist"), "WorkspaceActivationChecklist");
 const DesktopMyWorkHome = lazyNamed(() => import("./DesktopMyWorkHome"), "DesktopMyWorkHome");
 const OwnerOversight = lazyNamed(() => import("./OwnerOversight"), "OwnerOversight");
 const WorkspaceTeamChat = lazyNamed(() => import("./WorkspaceTeamChat"), "WorkspaceTeamChat");
@@ -909,14 +911,19 @@ export function WorkspaceLayout() {
       case "":
         if (isDesktopWorkspaceApp()) {
           return (
+            <>
+            {orgActivityService.isExecutiveRole(effectiveRole) && <WorkspaceActivationChecklist organizationId={organization.id} userId={user.id} basePath={workspaceBasePath} setupComplete={Boolean(organization.company_setup_completed)} />}
             <DesktopMyWorkHome
               organization={organization}
               workspaceBasePath={workspaceBasePath}
               currentRole={effectiveRole}
             />
+            </>
           );
         }
         return (
+          <>
+          {orgActivityService.isExecutiveRole(effectiveRole) && <WorkspaceActivationChecklist organizationId={organization.id} userId={user.id} basePath={workspaceBasePath} setupComplete={Boolean(organization.company_setup_completed)} />}
           <WorkspaceDashboard
             organization={organization}
             workspaceBasePath={workspaceBasePath}
@@ -924,6 +931,7 @@ export function WorkspaceLayout() {
             onRoleChange={(r) => setPreviewRole(r)}
             {...memberScopeProps}
           />
+          </>
         );
       case "new":
         return (
