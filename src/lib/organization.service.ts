@@ -1,3 +1,4 @@
+import { growthAnalytics } from "./growth-analytics";
 import {
   buildTemplateCustomization,
   resolveTemplatePack,
@@ -249,6 +250,7 @@ export const organizationService = {
       if (unitsError) throw unitsError
     }
 
+    void growthAnalytics.track("workspace_setup_completed", params.organizationId);
     return { organization, departments }
   },
 
