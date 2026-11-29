@@ -70,7 +70,7 @@ function normalizeTitleStatus(status?: string | null) {
 export const listingQualityService = {
   evaluate(input: ListingQualityInput): ListingQualityReport {
     const gpsValid = ghanaMarketService.isValidGhanaPostGps(input.ghanaPostGps);
-    const locationConfidence =
+    const rawLocationConfidence =
       input.locationConfidence ??
       ghanaMarketService.calculateLocationConfidence({
         address: input.address,
@@ -79,6 +79,7 @@ export const listingQualityService = {
         neighborhood: input.neighborhood,
         ghanaPostGps: input.ghanaPostGps,
       });
+    const locationConfidence = Number.isFinite(rawLocationConfidence) ? Math.max(0, Math.min(rawLocationConfidence, 100)) : 0;
     const titleStatus = normalizeTitleStatus(input.titleDocumentStatus);
     const descriptionLength = String(input.description || "").trim().length;
     const mediaCount = Number(input.mediaCount || 0);
@@ -154,11 +155,12 @@ export const listingQualityService = {
       createCheck(
         "whatsapp_contact",
         "WhatsApp lead readiness",
-        input.whatsappEnabled === false ? 2 : 5,
+        input.whatsappEnabled === true ? 5 : 0,
         5,
-        input.whatsappEnabled === false
-          ? "WhatsApp is disabled for this listing."
-          : "WhatsApp follow-up is enabled for Ghana-market lead handling."
+        input.whatsappEnabled === true
+          ? "WhatsApp is enabled for this listing. Confirm delivery before relying on it for leads."
+          : input.whatsappEnabled === false ? "WhatsApp is disabled for this listing." : "WhatsApp availability has not been confirmed.",
+        input.whatsappEnabled === true ? "passed" : "warning"
       ),
       createCheck(
         "platform_review",
