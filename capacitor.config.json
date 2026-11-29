@@ -3,7 +3,7 @@
   "appName": "BaytMiftah",
   "webDir": "dist",
   "bundledWebRuntime": false,
-  "backgroundColor": "#ffffff",
+  "backgroundColor": "#123C32",
   "ios": {
     "contentInset": "automatic",
     "preferredContentMode": "mobile",
@@ -18,5 +18,15 @@
   "server": {
     "androidScheme": "https",
     "iosScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 1500,
+      "launchFadeOutDuration": 120,
+      "backgroundColor": "#123C32",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
   }
 }

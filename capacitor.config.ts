@@ -5,7 +5,17 @@ const config: CapacitorConfig = {
   appName: "BaytMiftah",
   webDir: "dist",
   bundledWebRuntime: false,
-  backgroundColor: "#ffffff",
+  backgroundColor: "#123C32",
+  plugins: {
+    SplashScreen: {
+      launchAutoHide: true,
+      launchShowDuration: 1500,
+      launchFadeOutDuration: 120,
+      backgroundColor: "#123C32",
+      showSpinner: false,
+      androidScaleType: "CENTER_CROP",
+    },
+  },
   ios: {
     contentInset: "automatic",
     preferredContentMode: "mobile",

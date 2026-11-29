@@ -6,8 +6,8 @@ import sharp from 'sharp';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 for (const variant of [
-  { name: 'consumer', source: 'app-icon.svg', background: '#0F2922', ios: 'ios' },
-  { name: 'workspace', source: 'app-icon-workspace.svg', background: '#0B2545', ios: 'ios-business' },
+  { name: 'consumer', source: 'app-icon.svg', background: '#123C32', ios: 'ios' },
+  { name: 'workspace', source: 'app-icon-workspace.svg', background: '#123C32', ios: 'ios-business' },
 ]) {
   const svg = await fs.readFile(path.join(root, 'public/brand', variant.source));
   // Apple applies the platform's icon mask. Fill the source's transparent corners

@@ -141,7 +141,7 @@ jobs:
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ${{ matrix.variant == 'consumer' && 'com.baymiftah.app' || 'com.baymiftah.workspace' }}
+          packageName: ${{ matrix.variant == 'consumer' && 'com.baytmiftah.app' || 'com.baytmiftah.workspace' }}
           releaseFiles: release/${{ matrix.variant }}-release.aab
           track: ${{ inputs.track || 'internal' }}
           status: ${{ inputs.status || 'completed' }}

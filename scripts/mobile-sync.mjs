@@ -65,7 +65,14 @@ fs.writeFileSync(
 
 try {
   const capacitorCommand = env.MOBILE_SYNC_COPY_ONLY === '1' ? 'copy' : 'sync';
-  execFileSync(process.execPath, ['node_modules/@capacitor/cli/bin/capacitor', capacitorCommand], { cwd: ROOT, stdio: 'inherit', env });
+  const capacitorCli = 'node_modules/@capacitor/cli/bin/capacitor';
+  if (process.platform === 'win32' && capacitorCommand === 'sync') {
+    execFileSync(process.execPath, [capacitorCli, 'sync', 'android'], { cwd: ROOT, stdio: 'inherit', env });
+    execFileSync(process.execPath, [capacitorCli, 'copy', 'ios'], { cwd: ROOT, stdio: 'inherit', env });
+    console.log('iOS web assets copied. Run cap sync ios on macOS before building with Xcode.');
+  } else {
+    execFileSync(process.execPath, [capacitorCli, capacitorCommand], { cwd: ROOT, stdio: 'inherit', env });
+  }
 } finally {
   if (originalJsonConfig === null) {
     fs.rmSync(jsonPath, { force: true });

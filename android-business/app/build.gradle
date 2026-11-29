@@ -4,7 +4,7 @@ android {
     namespace = "com.baymiftah.workspace"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.baymiftah.workspace"
+        applicationId "com.baytmiftah.workspace"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode Integer.parseInt((findProperty("playVersionCode") ?: "1").toString().trim() ?: "1")

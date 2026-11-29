@@ -1,17 +1,17 @@
 /** BaytMiftah animated splash — timing & brand tokens */
 
 export const SPLASH_COLORS = {
-  background: "#FFFFFF",
-  primary: "#0D4F3C",
-  glow: "rgba(13, 79, 60, 0.35)",
-  shadow: "rgba(13, 79, 60, 0.18)",
-  reflection: "rgba(13, 79, 60, 0.08)",
-  tagline: "rgba(13, 79, 60, 0.72)",
-  line: "rgba(13, 79, 60, 0.45)",
+  background: "#F6F3EB",
+  primary: "#123C32",
+  glow: "rgba(18, 60, 50, 0.35)",
+  shadow: "rgba(18, 60, 50, 0.18)",
+  reflection: "rgba(18, 60, 50, 0.08)",
+  tagline: "rgba(18, 60, 50, 0.72)",
+  line: "rgba(18, 60, 50, 0.45)",
 };
 
 export const NATIVE_SPLASH_COLORS = {
-  background: "#0F2922",
+  background: "#123C32",
   primary: "#FFFFFF",
   glow: "rgba(255, 255, 255, 0.35)",
   shadow: "rgba(255, 255, 255, 0.12)",
@@ -21,7 +21,7 @@ export const NATIVE_SPLASH_COLORS = {
 };
 
 export const WORKSPACE_NATIVE_SPLASH_COLORS = {
-  background: "#0B2545",
+  background: "#123C32",
   primary: "#FFFFFF",
   glow: "rgba(255, 255, 255, 0.35)",
   shadow: "rgba(255, 255, 255, 0.12)",
@@ -30,19 +30,19 @@ export const WORKSPACE_NATIVE_SPLASH_COLORS = {
   line: "rgba(255, 255, 255, 0.35)",
 };
 
-export const SPLASH_DURATION_MS = 3000;
+export const SPLASH_DURATION_MS = 1900;
 
 export const SPLASH_PHASES = {
   dotStart: 0,
-  dotEnd: 500,
-  arcStart: 500,
-  arcEnd: 1200,
-  wordmarkStart: 1200,
-  wordmarkEnd: 1800,
-  taglineStart: 1800,
-  taglineEnd: 2300,
-  polishStart: 2300,
-  polishEnd: 3000,
+  dotEnd: 420,
+  arcStart: 240,
+  arcEnd: 760,
+  wordmarkStart: 560,
+  wordmarkEnd: 1250,
+  taglineStart: 1040,
+  taglineEnd: 1500,
+  polishStart: 1400,
+  polishEnd: 1900,
 };
 
 export const SPLASH_DURATIONS = {
@@ -65,4 +65,4 @@ export const SPLASH_EASING = {
 export const BRAND_NAME = "BaytMiftah";
 export const SPLASH_WORDMARK = "BAYTMIFTAH";
 export const SPLASH_TAGLINE = "UNLOCKING PROPERTY OPPORTUNITIES";
-export const WORDMARK_CHAR_STAGGER_MS = 52;
+export const WORDMARK_CHAR_STAGGER_MS = 32;

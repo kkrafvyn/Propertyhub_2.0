@@ -8,14 +8,12 @@ import {
   SPLASH_DURATION_MS,
   WORKSPACE_NATIVE_SPLASH_COLORS,
 } from "./constants";
-import { LogoMark } from "../Logo";
 import { SplashLogoMark } from "./SplashLogoMark";
-import { SplashReflection } from "./SplashReflection";
 import { SplashTagline } from "./SplashTagline";
 import { SplashWordmark } from "./SplashWordmark";
 import "./splash.css";
 
-const EXIT_MS = 420;
+const EXIT_MS = 320;
 const SESSION_KEY = "baytmiftah.splash.seen";
 
 function prefersReducedMotion() {
@@ -38,9 +36,9 @@ export function SplashScreen({
   onComplete,
   durationMs = SPLASH_DURATION_MS,
   fadeOut = true,
-  skipIfSeen = true,
-  sessionKey = SESSION_KEY,
   native = isNativeApp(),
+  skipIfSeen = !native,
+  sessionKey = SESSION_KEY,
 }: {
   onComplete?: () => void;
   durationMs?: number;
@@ -57,7 +55,7 @@ export function SplashScreen({
   const [exiting, setExiting] = useState(false);
   const [visible, setVisible] = useState(true);
   const completedRef = useRef(false);
-  const skip = shouldSkipSplash(skipIfSeen, sessionKey);
+  const [skip] = useState(() => shouldSkipSplash(skipIfSeen, sessionKey));
 
   const finish = useCallback(() => {
     if (completedRef.current) return;
@@ -80,22 +78,29 @@ export function SplashScreen({
       return undefined;
     }
 
-    void hideNativeSplash();
-
     const reduced = prefersReducedMotion();
     const holdMs = reduced ? 120 : durationMs;
     const exitMs = fadeOut && !reduced ? EXIT_MS : 0;
+    let exitTimer: number | undefined;
+    // Paint the branded web layer before handing over from the OS launch screen.
+    const frame = window.requestAnimationFrame(() => {
+      void hideNativeSplash();
+    });
 
     const holdTimer = window.setTimeout(() => {
       if (fadeOut && !reduced) {
         setExiting(true);
-        window.setTimeout(finish, exitMs);
+        exitTimer = window.setTimeout(finish, exitMs);
       } else {
         finish();
       }
     }, holdMs);
 
-    return () => window.clearTimeout(holdTimer);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(holdTimer);
+      window.clearTimeout(exitTimer);
+    };
   }, [durationMs, fadeOut, finish, skip]);
 
   if (skip || !visible) return null;
@@ -104,7 +109,7 @@ export function SplashScreen({
     <div
       className={`splash-screen${exiting ? " splash-screen--exit" : ""}${native ? " splash-screen--native" : ""}`}
       role="img"
-      aria-label="BaytMiftah — unlocking property opportunities"
+      aria-label={isBusinessMobileApp() ? "BaytMiftah Workspace is opening" : "BaytMiftah is opening"}
       style={{
         backgroundColor: colors.background,
         ["--splash-primary" as string]: colors.primary,
@@ -118,16 +123,12 @@ export function SplashScreen({
         className={`splash-screen__stage${!exiting ? " splash-screen__stage--polish" : ""}`}
       >
         <div className="splash-screen__mark-wrap">
-          {native && isBusinessMobileApp() ? (
-            <LogoMark variant="workspace" className="splash-mark h-16 w-16" />
-          ) : (
-            <SplashLogoMark primary={colors.primary} shadow={colors.shadow} />
-          )}
+          <SplashLogoMark primary={colors.primary} shadow={colors.shadow} />
         </div>
 
         <SplashWordmark />
+        {isBusinessMobileApp() && <p className="splash-edition">Workspace</p>}
         <SplashTagline />
-        <SplashReflection primary={colors.primary} shadow={colors.shadow} />
       </div>
     </div>
   );

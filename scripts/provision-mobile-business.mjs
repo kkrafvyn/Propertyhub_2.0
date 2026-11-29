@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..');
 
 const CONSUMER_PACKAGE = 'com.baytmiftah.app';
 const BUSINESS_PACKAGE = 'com.baytmiftah.workspace';
-const BUSINESS_ICON_BG = '#0B2545';
+const BUSINESS_ICON_BG = '#123C32';
 
 const SKIP_DIRS = new Set(['.gradle', 'build', '.idea', 'local.properties']);
 
@@ -107,6 +107,12 @@ function provisionAndroidBusiness() {
 
   replaceInFile(path.join(dest, 'app', 'build.gradle'), [
     [CONSUMER_PACKAGE, BUSINESS_PACKAGE],
+    [/applicationId "com\.baymiftah\.workspace"/g, 'applicationId "com.baytmiftah.workspace"'],
+  ]);
+
+  // The system photo picker handles uploads without broad media/storage access.
+  replaceInFile(path.join(dest, 'app', 'src', 'main', 'AndroidManifest.xml'), [
+    [/^[ \t]*<uses-permission\b[^>]*android:name="android\.permission\.(?:READ_MEDIA_IMAGES|READ_MEDIA_VIDEO|READ_EXTERNAL_STORAGE)"[^>]*\/>[ \t]*\r?\n/gm, ''],
   ]);
 
   replaceInFile(path.join(dest, 'app', 'src', 'main', 'res', 'values', 'strings.xml'), [
