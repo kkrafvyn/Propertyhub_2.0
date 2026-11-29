@@ -163,6 +163,7 @@ export function Root() {
   }
 
   if (
+    location.pathname === "/cinematic" ||
     location.pathname === "/marketing" ||
     (isMarketingSite() && isMarketingPublicPath(location.pathname))
   ) {
@@ -171,6 +172,7 @@ export function Root() {
         <RouteExperience />
         <Suspense fallback={null}>
           <MarketingSiteFrame
+            immersive={location.pathname === "/cinematic"}
             home={
               location.pathname === "/" || location.pathname === "/marketing" ? (
                 <Suspense fallback={null}><MarketingHome /></Suspense>
@@ -209,7 +211,10 @@ export function Root() {
   }
 
   const onConsumerRoute = isConsumerRoute(location.pathname);
-  const showBottomNav = onConsumerRoute && isMobileLayout && !isBusinessMobileApp();
+  // Tablet layouts retain the full portal navigation. Rendering the phone tab
+  // bar and workspace dock there duplicates navigation and can cover page
+  // content (notably on security and settings screens).
+  const showBottomNav = onConsumerRoute && isPhone && !isBusinessMobileApp();
   const showWorkspaceDock = showBottomNav && Boolean(user) && isWorkspaceRole(role);
 
   const shellClass = [

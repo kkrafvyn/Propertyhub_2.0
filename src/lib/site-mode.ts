@@ -91,6 +91,7 @@ export function isAppSite(hostname?: string): boolean {
 }
 
 const MARKETING_PUBLIC_PREFIXES = [
+  "/cinematic",
   "/marketing",
   "/about",
   "/careers",

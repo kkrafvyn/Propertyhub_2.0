@@ -2,13 +2,13 @@
 
 .marketing-page--launch {
   --mk-l-black: #0a0f0d;
-  --mk-l-forest: #123b2a;
-  --mk-l-stone: #faf8f5;
+  --mk-l-forest: var(--palette-forest);
+  --mk-l-stone: var(--palette-ivory);
   --mk-l-stone-2: #f0f3ee;
-  --mk-l-ink: #14251d;
+  --mk-l-ink: var(--palette-charcoal);
   --mk-l-muted: #637269;
-  --mk-l-border: #dce3de;
-  --mk-l-gold: #c9a962;
+  --mk-l-border: #dcded2;
+  --mk-l-gold: var(--palette-gold);
   --mk-l-max: 1240px;
   --mk-l-pad: clamp(3.5rem, 8vw, 6rem);
   --mk-header: 4.25rem;
@@ -27,7 +27,10 @@
   z-index: 50;
   background: transparent;
   border-bottom: 1px solid transparent;
-  transition: background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    backdrop-filter 0.35s ease;
 }
 
 .marketing-page--launch .mk-nav--launch.mk-nav--scrolled {
@@ -47,13 +50,13 @@
 }
 
 .marketing-page--launch .mk-btn-primary {
-  background: #f5f1e8;
+  background: var(--palette-ivory);
   color: var(--mk-l-forest);
 }
 
 .marketing-page--launch .mk-btn-secondary {
   border-color: rgba(255, 255, 255, 0.35);
-  color: #f5f1e8;
+  color: var(--palette-ivory);
   background: transparent;
 }
 
@@ -91,7 +94,7 @@
 
 .mk-l-section--dark {
   background: var(--mk-l-black);
-  color: #f5f1e8;
+  color: var(--palette-ivory);
 }
 
 /* Typography */
@@ -106,7 +109,7 @@
 }
 
 .mk-l-display--light {
-  color: #f5f1e8;
+  color: var(--palette-ivory);
 }
 
 .mk-l-body {
@@ -143,7 +146,10 @@
   font-weight: 600;
   text-decoration: none;
   border: 1px solid transparent;
-  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .mk-l-btn:focus-visible {
@@ -162,11 +168,11 @@
 
 .mk-l-btn--ghost {
   border-color: rgba(245, 241, 232, 0.35);
-  color: #f5f1e8;
+  color: var(--palette-ivory);
 }
 
 .mk-l-btn--light {
-  background: #f5f1e8;
+  background: var(--palette-ivory);
   color: var(--mk-l-forest);
 }
 
@@ -191,7 +197,13 @@
 .mk-l-hero {
   min-height: min(90dvh, 920px);
   padding: calc(var(--mk-header) + 2rem) 0 4rem;
-  background: radial-gradient(ellipse 80% 60% at 70% 20%, rgba(18, 59, 42, 0.35), transparent 55%), var(--mk-l-black);
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 70% 20%,
+      rgba(18, 59, 42, 0.35),
+      transparent 55%
+    ),
+    var(--mk-l-black);
 }
 
 .mk-l-hero__grid {
@@ -213,7 +225,7 @@
   line-height: 1.04;
   letter-spacing: -0.025em;
   margin: 0 0 1.25rem;
-  color: #f5f1e8;
+  color: var(--palette-ivory);
 }
 
 .mk-l-hero__lead {
@@ -244,7 +256,8 @@
   inset: 8% 10% 12%;
   background: linear-gradient(165deg, #1a2e26 0%, #0d1913 100%);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  transform: translate(var(--mk-l-parallax-x), var(--mk-l-parallax-y)) scale(0.98);
+  transform: translate(var(--mk-l-parallax-x), var(--mk-l-parallax-y))
+    scale(0.98);
   opacity: 0.55;
   z-index: 0;
 }
@@ -267,7 +280,10 @@
   top: 22%;
   right: 0;
   z-index: 3;
-  transform: translate(calc(var(--mk-l-parallax-x) * 0.6), calc(var(--mk-l-parallax-y) * 0.6));
+  transform: translate(
+    calc(var(--mk-l-parallax-x) * 0.6),
+    calc(var(--mk-l-parallax-y) * 0.6)
+  );
 }
 
 .mk-l-layer--c {
@@ -417,7 +433,9 @@
   background: linear-gradient(180deg, #243830, #141f1a);
   border: 1px solid rgba(255, 255, 255, 0.08);
   opacity: 0.45;
-  transition: opacity 0.35s ease, transform 0.35s ease;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
 }
 
 .mk-l-block.is-focus {
@@ -472,7 +490,7 @@
 }
 
 .mk-l-level-tab.is-active {
-  background: #f5f1e8;
+  background: var(--palette-ivory);
   color: var(--mk-l-forest);
   border-color: transparent;
 }
@@ -544,7 +562,7 @@
 }
 
 .mk-l-device__screen .mk-l-row em {
-  color: #f5f1e8;
+  color: var(--palette-ivory);
 }
 
 /* AI */
@@ -617,7 +635,9 @@
 .mk-l-reveal {
   opacity: 0;
   transform: translateY(14px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+  transition:
+    opacity 0.55s ease,
+    transform 0.55s ease;
 }
 
 .mk-l-reveal--in {

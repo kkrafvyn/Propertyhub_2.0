@@ -10,7 +10,7 @@ import "./editorial/marketing-editorial.css";
 const CookieConsentBanner = lazy(() => import("../legal/CookieConsentBanner").then((module) => ({ default: module.CookieConsentBanner })));
 const PolicyUpdateBanner = lazy(() => import("../legal/PolicyUpdateBanner").then((module) => ({ default: module.PolicyUpdateBanner })));
 
-export function MarketingSiteFrame({ home }: { home?: ReactNode }) {
+export function MarketingSiteFrame({ home, immersive = false }: { home?: ReactNode; immersive?: boolean }) {
   useEffect(() => {
     setMarketingThemeLocked(true);
     return () => setMarketingThemeLocked(false);
@@ -20,13 +20,13 @@ export function MarketingSiteFrame({ home }: { home?: ReactNode }) {
     <SurfaceProvider>
       <RouteMonitoring />
       <Suspense fallback={null}><PolicyUpdateBanner /></Suspense>
-      <MarketingShell editorial={Boolean(home)} navLinks={home ? EDITORIAL_NAV_LINKS : undefined}>
+      {immersive ? <Outlet /> : <MarketingShell editorial={Boolean(home)} navLinks={home ? EDITORIAL_NAV_LINKS : undefined}>
         {home ?? (
           <div className="mk-subpage">
             <Outlet />
           </div>
         )}
-      </MarketingShell>
+      </MarketingShell>}
       <Suspense fallback={null}><CookieConsentBanner /></Suspense>
     </SurfaceProvider>
   );

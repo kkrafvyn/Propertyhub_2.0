@@ -12,6 +12,7 @@ describe("marketing public onboarding exemption", () => {
   it("skips location onboarding for marketing homepage paths", () => {
     expect(shouldSkipOnboarding("/")).toBe(true);
     expect(shouldSkipOnboarding("/marketing")).toBe(true);
+    expect(shouldSkipOnboarding("/cinematic")).toBe(true);
   });
 
   it("preserves marketing anchor chapter ids", () => {

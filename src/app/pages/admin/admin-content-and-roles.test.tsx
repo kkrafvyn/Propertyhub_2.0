@@ -35,7 +35,7 @@ describe('admin marketing and app role screens',()=>{
     await user.clear(title);await user.type(title,'A clearer portfolio.');
     expect(screen.getByRole('button',{name:'Publish saved draft'})).toBeDisabled();
     await user.click(screen.getByRole('button',{name:'Preview draft'}));
-    expect(screen.getByRole('heading',{name:'A clearer portfolio. One clear picture.'})).toBeInTheDocument();
+    expect(screen.getByRole('heading',{name:`A clearer portfolio. ${DEFAULT_MARKETING_DOCUMENT.hero.secondLine}`})).toBeInTheDocument();
     expect(marketingContentService.publish).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button',{name:'Save draft'}));
     await waitFor(()=>expect(marketingContentService.saveDraft).toHaveBeenCalledWith(expect.objectContaining({hero:expect.objectContaining({title:'A clearer portfolio.'})}),2));
@@ -43,6 +43,15 @@ describe('admin marketing and app role screens',()=>{
     expect(marketingContentService.publish).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button',{name:'Publish now'}));
     await waitFor(()=>expect(marketingContentService.publish).toHaveBeenCalledWith(3));
+  });
+  it('updates an already open private preview when the headline changes',async()=>{
+    const user=userEvent.setup();render(<MemoryRouter><AdminMarketingPage/></MemoryRouter>);
+    await screen.findByLabelText('Headline — first line');
+    await user.click(screen.getByRole('button',{name:'Preview draft'}));
+    const title=screen.getByLabelText('Headline — first line');
+    await user.clear(title);await user.type(title,'Updated while previewing.');
+    expect(screen.getByRole('heading',{name:`Updated while previewing. ${DEFAULT_MARKETING_DOCUMENT.hero.secondLine}`})).toBeInTheDocument();
+    expect(marketingContentService.publish).not.toHaveBeenCalled();
   });
   it('creates a reusable app role and assigns it without any organization operation',async()=>{
     const user=userEvent.setup();render(<MemoryRouter><AdminAppRoles/></MemoryRouter>);
