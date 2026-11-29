@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Bell } from "lucide-react";
 import { Badge } from "./ui/badge";
@@ -16,6 +16,7 @@ import {
 } from "../../lib/communication.service";
 import { supabase } from "../../lib/supabase";
 import { resolveDeepLinkPath } from "../../lib/deep-link";
+import { toast } from "sonner";
 interface NotificationBellProps {
   userId: string;
 }
@@ -24,6 +25,7 @@ function formatRelativeTime(value?: string | null) {
   if (!value) return "Recently";
 
   const diffMs = new Date(value).getTime() - Date.now();
+  if (!Number.isFinite(diffMs)) return "Recently";
   const diffMinutes = Math.round(diffMs / (1000 * 60));
   const formatter = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
@@ -37,35 +39,52 @@ function formatRelativeTime(value?: string | null) {
 }
 
 export function NotificationBell({ userId }: NotificationBellProps) {
+  return <ScopedNotificationBell key={userId} userId={userId} />;
+}
+
+function ScopedNotificationBell({ userId }: NotificationBellProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState(0);
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [acting, setActing] = useState(false);
+  const actionPending = useRef(false);
+  const mounted = useRef(true);
+  const historyRequest = useRef(0);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; ++historyRequest.current; };
+  }, []);
 
   const loadUnreadCount = async () => {
     try {
       const unreadCount = await communicationService.getUnreadCount(userId);
-      setCount(unreadCount);
+      if (mounted.current) setCount(unreadCount);
     } catch (error) {
       console.error("Failed to load unread notifications:", error);
     }
   };
 
   const loadNotifications = async () => {
+    const requestId = ++historyRequest.current;
     try {
       setLoading(true);
+      setLoadError(false);
       const [unreadCount, history] = await Promise.all([
         communicationService.getUnreadCount(userId),
         communicationService.getNotificationHistory(userId, 5),
       ]);
 
+      if (!mounted.current || requestId !== historyRequest.current) return;
       setCount(unreadCount);
       setNotifications(history);
     } catch (error) {
-      console.error("Failed to load notifications:", error);
+      if (mounted.current && requestId === historyRequest.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (mounted.current && requestId === historyRequest.current) setLoading(false);
     }
   };
 
@@ -108,9 +127,13 @@ export function NotificationBell({ userId }: NotificationBellProps) {
   };
 
   const handleSelectNotification = async (notification: NotificationRecord) => {
+    if (actionPending.current) return;
+    actionPending.current = true;
+    setActing(true);
     try {
       if (!notification.read) {
         await communicationService.markAsRead(notification.id);
+        if (!mounted.current) return;
         setNotifications((current) =>
           current.map((item) =>
             item.id === notification.id
@@ -125,16 +148,24 @@ export function NotificationBell({ userId }: NotificationBellProps) {
         setCount((current) => Math.max(0, current - 1));
       }
     } catch (error) {
-      console.error("Failed to mark notification as read:", error);
+      if (mounted.current) toast.error("The notification could not be marked as read.");
     } finally {
-      setOpen(false);
-      navigate(resolveDeepLinkPath(notification.action_url, "/app/notifications"));
+      actionPending.current = false;
+      if (mounted.current) {
+        setActing(false);
+        setOpen(false);
+        navigate(resolveDeepLinkPath(notification.action_url, "/app/notifications"));
+      }
     }
   };
 
   const handleMarkAllAsRead = async () => {
+    if (actionPending.current) return;
+    actionPending.current = true;
+    setActing(true);
     try {
       await communicationService.markAllAsRead(userId);
+      if (!mounted.current) return;
       setNotifications((current) =>
         current.map((item) => ({
           ...item,
@@ -144,7 +175,10 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       );
       setCount(0);
     } catch (error) {
-      console.error("Failed to mark notifications as read:", error);
+      if (mounted.current) toast.error("Notifications could not be marked as read. Please try again.");
+    } finally {
+      actionPending.current = false;
+      if (mounted.current) setActing(false);
     }
   };
 
@@ -165,12 +199,13 @@ export function NotificationBell({ userId }: NotificationBellProps) {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[360px] p-0">
+      <DropdownMenuContent align="end" className="w-[min(360px,calc(100vw-2rem))] p-0">
         <div className="px-4 py-3 flex items-center justify-between">
           <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
           {count > 0 && (
             <button
               type="button"
+              disabled={acting || loading || loadError}
               className="text-xs text-primary hover:underline"
               onClick={() => void handleMarkAllAsRead()}
             >
@@ -183,6 +218,11 @@ export function NotificationBell({ userId }: NotificationBellProps) {
           <div className="px-4 py-6 text-sm text-muted-foreground text-center">
             Loading notifications...
           </div>
+        ) : loadError ? (
+          <div role="alert" className="px-4 py-5 text-sm text-destructive">
+            Notifications could not be loaded.
+            <button type="button" className="mt-2 block min-h-10 text-primary underline" onClick={() => void loadNotifications()}>Retry notifications</button>
+          </div>
         ) : notifications.length === 0 ? (
           <div className="px-4 py-6 text-sm text-muted-foreground text-center">
             You&apos;re all caught up.
@@ -191,6 +231,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
           notifications.map((notification) => (
             <DropdownMenuItem
               key={notification.id}
+              disabled={acting}
               className="items-start px-4 py-3"
               onSelect={(event) => {
                 event.preventDefault();

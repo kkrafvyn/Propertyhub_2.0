@@ -10,7 +10,7 @@ export function RouteMonitoring() {
   }, []);
 
   useEffect(() => {
-    monitoring.trackPageView(location.pathname + location.search);
+    monitoring.trackPageView(location.pathname);
   }, [location.pathname, location.search]);
 
   useEffect(() => {

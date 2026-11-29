@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationBell } from "./NotificationBell";
 import { communicationService } from "../../lib/communication.service";
 
@@ -56,6 +56,18 @@ function renderNotificationBell() {
 }
 
 describe("NotificationBell", () => {
+  beforeEach(() => vi.clearAllMocks());
+  it("shows a retry when history fails instead of claiming there are no notifications", async () => {
+    getUnreadCountMock.mockResolvedValue(0);
+    getNotificationHistoryMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce([]);
+    renderNotificationBell();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", {name: "Notifications"}));
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded");
+    expect(screen.queryByText("You're all caught up.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", {name: "Retry notifications"}));
+    expect(await screen.findByText("You're all caught up.")).toBeVisible();
+  });
   it("opens recent notifications and navigates to the notification target", async () => {
     getUnreadCountMock.mockResolvedValue(1);
     getNotificationHistoryMock.mockResolvedValue([
