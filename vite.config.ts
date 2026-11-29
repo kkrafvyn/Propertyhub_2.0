@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { mobileBrandPlugin } from './scripts/vite-mobile-brand.mjs'
 import { releaseInfoPlugin } from './scripts/vite-release-info.mjs'
+import { blaReleasePlugin } from './scripts/security/bla-release.mjs'
 
 function figmaAssetResolver() {
   return {
@@ -55,6 +56,7 @@ export default defineConfig({
     // Tailwind is not being actively used - do not remove them.
     react(),
     tailwindcss(),
+    blaReleasePlugin(),
   ],
   resolve: {
     alias: {
