@@ -3,6 +3,9 @@ import { listingService } from "./listing.service";
 import { listingQualityService } from "./listing-quality.service";
 import { propertyMediaService } from "./property-media.service";
 import { propertyService } from "./property.service";
+import { normalizeMatterportTourUrl } from "./virtual-tour";
+import { roomTourService } from "./room-tour.service";
+import { validateRoomTourDraft, type RoomTourDraft } from "./room-tour";
 import { legalAcceptanceService } from "./legal-acceptance.service";
 import { ACCEPTANCE_SCOPES, LEGAL_POLICY_VERSION } from "./legal-config";
 
@@ -32,6 +35,8 @@ export type ListingDraftInput = {
   bathrooms?: number | null;
   squareMeters?: number | null;
   description?: string | null;
+  virtualTourUrl?: string | null;
+  tourRooms?: RoomTourDraft[];
   amenities?: string[] | null;
   listingType: ListingType;
   price: number;
@@ -52,10 +57,14 @@ export type ListingPublishResult = {
   propertyId: string;
   listingId: string;
   mediaUploadFailed: boolean;
+  tourUploadFailed: boolean;
   published: boolean;
 };
 
 export async function saveListingDraft(input: ListingDraftInput): Promise<ListingPublishResult> {
+  const virtualTourUrl = normalizeMatterportTourUrl(input.virtualTourUrl);
+  if(input.tourRooms)validateRoomTourDraft(input.tourRooms);
+  if (input.virtualTourUrl?.trim() && !virtualTourUrl) throw new Error("Enter a valid published Matterport tour link.");
   let propertyId = input.propertyId || null;
   let listingId = input.listingId || null;
 
@@ -78,9 +87,12 @@ export async function saveListingDraft(input: ListingDraftInput): Promise<Listin
       bathrooms: input.bathrooms ?? null,
       square_meters: input.squareMeters ?? null,
       description: input.description || null,
+      ...(input.virtualTourUrl !== undefined ? { virtual_tour_url: virtualTourUrl } : {}),
       amenities: input.amenities || null,
     });
     propertyId = property.id;
+  } else if (input.virtualTourUrl !== undefined) {
+    await propertyService.updateProperty(propertyId, { virtual_tour_url: virtualTourUrl });
   }
 
   const qualityReport = input.qualityReport;
@@ -143,10 +155,16 @@ export async function saveListingDraft(input: ListingDraftInput): Promise<Listin
     }
   }
 
+  let tourUploadFailed=false;
+  if(input.tourRooms) {
+    try {await roomTourService.save({organizationId:input.organizationId,propertyId,userId:input.currentUserId,scenes:input.tourRooms});}
+    catch {tourUploadFailed=true;}
+  }
   return {
     propertyId,
     listingId,
     mediaUploadFailed,
+    tourUploadFailed,
     published: false,
   };
 }

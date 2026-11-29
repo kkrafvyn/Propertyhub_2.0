@@ -23,9 +23,11 @@ type PropertyMediaLike = {
   alt_text?: string | null;
   sort_order?: number | null;
   is_primary?: boolean | null;
+  tour_projection?: string | null;
 };
 
 type PropertyLike = {
+  room_tour_media_ids?: string[] | null;
   media?: PropertyMediaLike[] | null;
   property_media?: PropertyMediaLike[] | null;
 };
@@ -36,7 +38,9 @@ export function getFallbackPropertyImage() {
 
 export function getPropertyMediaItems(property?: PropertyLike | null) {
   const media = property?.media || property?.property_media || [];
-  return [...media].sort((a, b) => {
+  const photos=media.filter(item=>!item.tour_projection);
+  const selected=photos.length?photos:media.filter(item=>item.tour_projection==="photo"&&property?.room_tour_media_ids?.includes(item.id));
+  return [...selected].sort((a, b) => {
     const primaryDelta = Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary));
     if (primaryDelta !== 0) return primaryDelta;
 

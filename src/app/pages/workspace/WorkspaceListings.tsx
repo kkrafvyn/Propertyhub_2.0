@@ -16,6 +16,10 @@ import {
   WorkspacePageShell,
 } from "../../components/ux";
 import { PropertyMediaPicker } from "../../components/PropertyMediaPicker";
+import { PropertyTourField } from "../../components/workspace/PropertyTourField";
+import { normalizeMatterportTourUrl } from "../../../lib/virtual-tour";
+import { getRoomTourScenes,validateRoomTourDraft,type RoomTourDraft } from "../../../lib/room-tour";
+import { roomTourService } from "../../../lib/room-tour.service";
 import { ListingQualityPanel } from "../../components/ListingQualityPanel";
 import { GhanaRegionInput } from "../../components/GhanaRegionInput";
 import type { Database } from "../../../lib/database.types";
@@ -64,6 +68,8 @@ type ListingDraft = {
   bathrooms: string;
   squareMeters: string;
   description: string;
+  virtualTourUrl: string;
+  tourRooms: RoomTourDraft[];
   amenities: string;
   listingType: ListingType;
   price: string;
@@ -119,6 +125,8 @@ function createDraft(listing: any): ListingDraft {
     squareMeters:
       listing.property?.square_meters != null ? String(listing.property.square_meters) : "",
     description: listing.property?.description || "",
+    virtualTourUrl: listing.property?.virtual_tour_url || "",
+    tourRooms: getRoomTourScenes(listing.property),
     amenities: Array.isArray(listing.property?.amenities)
       ? listing.property.amenities.join(", ")
       : "",
@@ -161,6 +169,8 @@ function isDraftDirty(listing: any, draft?: ListingDraft) {
     original.bathrooms !== draft.bathrooms ||
     original.squareMeters !== draft.squareMeters ||
     original.description !== draft.description ||
+    original.virtualTourUrl !== draft.virtualTourUrl ||
+    JSON.stringify(original.tourRooms.map(({id,label,projection})=>({id,label,projection}))) !== JSON.stringify(draft.tourRooms.map(({id,label,projection})=>({id,label,projection}))) ||
     original.amenities !== draft.amenities ||
     original.listingType !== draft.listingType ||
     original.price !== draft.price ||
@@ -221,6 +231,7 @@ export function WorkspaceListings({
   const [drafts, setDrafts] = useState<Record<string, ListingDraft>>({});
   const [expandedListingId, setExpandedListingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [tourBusyId,setTourBusyId]=useState<string|null>(null);
   const [pendingMediaFiles, setPendingMediaFiles] = useState<Record<string, File[]>>({});
   const [uploadingMediaForListingId, setUploadingMediaForListingId] = useState<string | null>(null);
   const [mediaActionId, setMediaActionId] = useState<string | null>(null);
@@ -288,7 +299,7 @@ export function WorkspaceListings({
     [listings]
   );
 
-  const updateDraft = (listingId: string, field: keyof ListingDraft, value: string | boolean) => {
+  const updateDraft = (listingId: string, field: keyof ListingDraft, value: string | boolean | RoomTourDraft[]) => {
     setDrafts((current) => ({
       ...current,
       [listingId]: {
@@ -306,6 +317,7 @@ export function WorkspaceListings({
   };
 
   const handleSave = async (listing: any) => {
+    if(tourBusyId===listing.id){toast.error("Finish capturing the room before saving.");return;}
     const draft = drafts[listing.id];
     if (!draft) return;
 
@@ -351,6 +363,9 @@ export function WorkspaceListings({
         resolveSubdivisionCode(jurisdictionId, draft.region, draft.city) ||
         null;
 
+      const tourUrl = normalizeMatterportTourUrl(draft.virtualTourUrl);
+      validateRoomTourDraft(draft.tourRooms);
+      if (draft.virtualTourUrl.trim() && !tourUrl) throw new Error("Enter a valid published Matterport tour link.");
       await propertyService.updateProperty(listing.property_id, {
         address: draft.address.trim(),
         ghana_post_gps: ghanaMarketService.normalizeGhanaPostGps(draft.ghanaPostGps) || null,
@@ -366,9 +381,11 @@ export function WorkspaceListings({
         bathrooms: draft.bathrooms ? Number(draft.bathrooms) : null,
         square_meters: draft.squareMeters ? Number(draft.squareMeters) : null,
         description: draft.description.trim() || null,
+        ...(draft.virtualTourUrl !== (listing.property?.virtual_tour_url || "") ? {virtual_tour_url:tourUrl} : {}),
         amenities: normalizeAmenities(draft.amenities),
       });
 
+      if(JSON.stringify(createDraft(listing).tourRooms.map(({id,label,projection})=>({id,label,projection})))!==JSON.stringify(draft.tourRooms.map(({id,label,projection})=>({id,label,projection})))) await roomTourService.save({organizationId:organization.id,propertyId:listing.property_id,userId:currentUserId,scenes:draft.tourRooms});
       const publishing = draft.status === "listed" && listing.status !== "listed";
       await listingService.updateListing(listing.id, {
         listing_type: draft.listingType,
@@ -1108,6 +1125,8 @@ export function WorkspaceListings({
                         />
                       </div>
 
+                      <PropertyTourField value={draft?.virtualTourUrl || ""} onChange={value => updateDraft(listing.id, "virtualTourUrl", value)} propertyName={draft?.address || "Property"} disabled={savingId === listing.id} rooms={draft?.tourRooms || []} onRoomsChange={value => updateDraft(listing.id,"tourRooms",value)} onBusyChange={busy=>setTourBusyId(current=>busy?listing.id:current===listing.id?null:current)} />
+
                       <div>
                         <Input
                           label="Amenities"
@@ -1201,7 +1220,7 @@ export function WorkspaceListings({
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-surface-border/60">
                     <Button
                       onClick={() => void handleSave(listing)}
-                      disabled={savingId === listing.id || !isDirty}
+                      disabled={savingId === listing.id || tourBusyId === listing.id || !isDirty}
                       className={`rounded-xl transition-all ${
                         isDirty
                           ? "shadow-md shadow-primary/25 bg-primary hover:bg-primary/90 animate-pulse"

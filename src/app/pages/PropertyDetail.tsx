@@ -4,7 +4,7 @@ import { PropertyCostSummary } from "../components/baytmiftah/PropertyCostSummar
 import { Textarea } from "@/app/components/ui/textarea";
 import { NativeSelectControl } from "@/app/components/ui/NativeSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import {
   MapPin,
   Bed,
@@ -35,6 +35,9 @@ import { toast } from "sonner";
 import { DesktopShell } from "../components/baytmiftah/DesktopShell";
 import { ShareListingButton } from "../components/baytmiftah/ShareListingButton";
 import { SimilarListings } from "../components/baytmiftah/SimilarListings";
+import { Property3DTour } from "../components/baytmiftah/Property3DTour";
+import { PropertyRoomTour } from "../components/baytmiftah/PropertyRoomTour";
+import { getRoomTourScenes } from "../../lib/room-tour";
 import { mapListingToCard } from "../components/baytmiftah/listing-mappers";
 import MessageHostButton from "../components/baytmiftah/chat/MessageHostButton";
 import StayBookingCard from "../components/baytmiftah/StayBookingCard";
@@ -90,6 +93,7 @@ import {
 export function PropertyDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { kyc } = useMyKyc();
   const { startCall } = useCall();
@@ -283,6 +287,11 @@ export function PropertyDetail() {
   }, [listing?.id, listing?.organization_id]);
 
   const property = listing?.property;
+  useEffect(() => {
+    if (loading || !["#property-3d-tour","#property-room-tour"].includes(location.hash)) return;
+    const frame = requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"start"}));
+    return () => cancelAnimationFrame(frame);
+  }, [loading, listing?.id, location.hash]);
   const organization = listing?.organization;
   const paymentContext = useMemo(
     () => (listing ? resolvePaymentContextFromListing(listing) : null),
@@ -839,6 +848,8 @@ export function PropertyDetail() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
+            <Property3DTour tourUrl={property.virtual_tour_url} propertyName={pageTitle} coverImage={getPropertyCoverImage(property)} />
+            <PropertyRoomTour scenes={getRoomTourScenes(property)} />
             <div>
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">

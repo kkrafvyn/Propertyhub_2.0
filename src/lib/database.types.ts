@@ -2935,6 +2935,8 @@ export type Database = {
       }
       properties: {
         Row: {
+          room_tour_media_ids: string[]
+          virtual_tour_url: string | null
           address: string
           address_verified: boolean
           address_verified_at: string | null
@@ -2961,6 +2963,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          room_tour_media_ids?: string[]
+          virtual_tour_url?: string | null
           address: string
           address_verified?: boolean
           address_verified_at?: string | null
@@ -2987,6 +2991,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          room_tour_media_ids?: string[]
+          virtual_tour_url?: string | null
           address?: string
           address_verified?: boolean
           address_verified_at?: string | null
@@ -3024,6 +3030,7 @@ export type Database = {
       }
       property_media: {
         Row: {
+          tour_projection: string | null
           alt_text: string | null
           created_at: string
           created_by: string
@@ -3037,6 +3044,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          tour_projection?: string | null
           alt_text?: string | null
           created_at?: string
           created_by: string
@@ -3050,6 +3058,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          tour_projection?: string | null
           alt_text?: string | null
           created_at?: string
           created_by?: string

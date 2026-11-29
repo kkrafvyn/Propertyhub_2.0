@@ -1,3 +1,4 @@
+import { growthAnalytics } from "./growth-analytics";
 import { supabase } from "./supabase";
 import type { Database } from "./database.types";
 import { ensureEstateForProperty } from "./estate-property-link.service";
@@ -50,6 +51,7 @@ export const propertyService = {
         console.error("Failed to auto-link property to managed estate:", linkError);
       }
     }
+    if (created?.organization_id) void growthAnalytics.track("first_property_created", created.organization_id);
     return created;
   },
 

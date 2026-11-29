@@ -9,6 +9,9 @@ import { Card } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
 import { FormRow, OperationalQueryState, WorkspacePageShell } from "../../components/ux";
 import { PropertyMediaPicker } from "../../components/PropertyMediaPicker";
+import { PropertyTourField } from "../../components/workspace/PropertyTourField";
+import { normalizeMatterportTourUrl } from "../../../lib/virtual-tour";
+import type { RoomTourDraft } from "../../../lib/room-tour";
 import { ListingQualityPanel } from "../../components/ListingQualityPanel";
 import { GhanaRegionInput } from "../../components/GhanaRegionInput";
 import { ListingComplianceChecklist } from "../../components/compliance/ListingComplianceChecklist";
@@ -61,6 +64,8 @@ export function WorkspaceNewListing({
   const [complianceReady, setComplianceReady] = useState(false);
   const [marketInsight, setMarketInsight] = useState<GhanaLocationInsight | null>(null);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [tourRooms,setTourRooms]=useState<RoomTourDraft[]>([]);
+  const [tourBusy,setTourBusy]=useState(false);
   const [draftIds, setDraftIds] = useState<{ propertyId?: string; listingId?: string }>({});
   const [geocoding, setGeocoding] = useState(false);
   const [geocodingResult, setGeocodingResult] = useState<GeocodingResult | null>(null);
@@ -78,6 +83,7 @@ export function WorkspaceNewListing({
     bathrooms: "",
     squareMeters: "",
     description: "",
+    virtualTourUrl: "",
     amenities: "",
     listingType: "rental" as ListingType,
     price: "",
@@ -148,12 +154,17 @@ export function WorkspaceNewListing({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if(tourBusy){toast.error("Finish capturing the room before saving.");return;}
 
     if (!form.address || !form.city || !form.region || !form.price) {
       toast.error("Address, city, region, and price are required.");
       return;
     }
 
+    if (form.virtualTourUrl.trim() && !normalizeMatterportTourUrl(form.virtualTourUrl)) {
+      toast.error("Enter a valid Matterport tour link or leave it empty.");
+      return;
+    }
     if (form.status === "listed" || form.status === "pending_review") {
       if (!complianceReady) {
         toast.error("Complete the compliance checklist before publishing.");
@@ -219,6 +230,8 @@ export function WorkspaceNewListing({
         bathrooms: form.bathrooms ? Number(form.bathrooms) : null,
         squareMeters: form.squareMeters ? Number(form.squareMeters) : null,
         description: form.description || null,
+        virtualTourUrl: form.virtualTourUrl,
+        tourRooms,
         amenities: form.amenities
           ? form.amenities
               .split(",")
@@ -241,6 +254,8 @@ export function WorkspaceNewListing({
       });
 
       setDraftIds({ propertyId: saved.propertyId, listingId: saved.listingId });
+
+      if(saved.tourUploadFailed){toast.error("Tour upload failed. Your draft is saved; retry to finish.");return;}
 
       if (saved.mediaUploadFailed) {
         toast.error("Draft saved, but one or more photos failed to upload. Retry from listings.");
@@ -299,7 +314,7 @@ export function WorkspaceNewListing({
       : [],
     price: form.price ? Number(form.price) : null,
     currency: form.currency,
-    mediaCount: mediaFiles.length,
+    mediaCount: mediaFiles.length+tourRooms.length,
     organizationVerified: organization.verified,
     listingVerificationStatus:
       form.status === "listed" || form.status === "pending_review" ? "submitted" : "draft",
@@ -562,6 +577,7 @@ export function WorkspaceNewListing({
             </FormRow>
           </div>
 
+          <div className="mt-4"><PropertyTourField value={form.virtualTourUrl} onChange={value => updateField("virtualTourUrl", value)} propertyName={form.address || "Property"} disabled={submitting} rooms={tourRooms} onRoomsChange={setTourRooms} onBusyChange={setTourBusy} /></div>
           <div className="mt-4">
             <Input
               label="Amenities"
@@ -754,7 +770,7 @@ export function WorkspaceNewListing({
         />
 
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" size="lg" disabled={submitting || !complianceReady}>
+          <Button type="submit" size="lg" disabled={submitting || tourBusy || !complianceReady}>
             {submitting ? "Creating listing..." : "Create Listing"}
           </Button>
           <Button

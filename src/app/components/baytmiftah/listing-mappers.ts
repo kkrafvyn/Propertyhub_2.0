@@ -2,6 +2,9 @@ import { getPropertyImageGallery } from "../../../lib/property-media";
 import { formatMoneyMajor } from "../../../lib/currency-format";
 import { buildPropertyComplianceSnapshot } from "../../../lib/property-country-context.service";
 import { GHANA_CITY_COORDS } from "../../../lib/ghana-regions";
+import { getAvailabilityConfirmation } from "../../../lib/consumer-discovery";
+import { normalizeMatterportTourUrl } from "../../../lib/virtual-tour";
+import { getRoomTourScenes } from "../../../lib/room-tour";
 
 export interface MarketplaceListingCard {
   id: string;
@@ -17,6 +20,9 @@ export interface MarketplaceListingCard {
   type?: string;
   marketLabel?: string;
   currency?: string;
+  availabilityConfirmedAt?: string | null;
+  tourUrl?: string | null;
+  hasRoomTour?: boolean;
 }
 
 export interface MapListing extends MarketplaceListingCard {
@@ -100,6 +106,9 @@ export function mapListingToCard(listing: any): MarketplaceListingCard {
     featured: (listing.quality_score || 0) >= 75,
     verified: listing.organization?.verified,
     type: property.category,
+    availabilityConfirmedAt: getAvailabilityConfirmation(listing),
+    tourUrl: normalizeMatterportTourUrl(property.virtual_tour_url),
+    hasRoomTour: getRoomTourScenes(property).length>0,
   };
 }
 
