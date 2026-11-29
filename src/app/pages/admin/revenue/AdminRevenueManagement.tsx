@@ -101,8 +101,8 @@ export function AdminRevenueManagement() {
   const section = resolveRevenueSection(location.pathname);
 
   return (
-    <div className="flex gap-6">
-      <aside className="w-64 shrink-0">
+    <div className="flex flex-col gap-6 lg:flex-row">
+      <aside className="w-full shrink-0 lg:w-64">
         <Card className="p-4 space-y-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-2 pb-2">
             Revenue Management
@@ -115,7 +115,9 @@ export function AdminRevenueManagement() {
                 key={item.id}
                 to={item.href}
                 className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                  active ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-muted"
                 }`}
               >
                 <Icon className="h-4 w-4" />

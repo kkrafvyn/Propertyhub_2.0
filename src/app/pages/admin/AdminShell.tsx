@@ -4,7 +4,10 @@ import { Shield } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/badge";
-import { canAccessAdminSection, platformRoleLabel } from "../../../lib/platform-access";
+import {
+  canAccessAdminSection,
+  platformRoleLabel,
+} from "../../../lib/platform-access";
 import { ADMIN_NAV_ITEMS, adminSectionFromPath } from "./admin-nav-config";
 import { shouldUseAdminMobileShell } from "../../lib/admin-mobile-nav";
 import { AdminMobileShell } from "../../shells/AdminMobileShell";
@@ -13,7 +16,10 @@ import { isElectron } from "../../../lib/surface-detection";
 export function AdminShell() {
   const location = useLocation();
   const { profile } = useAuth();
-  const currentSection = useMemo(() => adminSectionFromPath(location.pathname), [location.pathname]);
+  const currentSection = useMemo(
+    () => adminSectionFromPath(location.pathname),
+    [location.pathname],
+  );
 
   const visibleNavItems = useMemo(
     () =>
@@ -25,8 +31,18 @@ export function AdminShell() {
   );
 
   const main = (
-    <main className={isElectron() || shouldUseAdminMobileShell() ? "space-y-4" : "flex-1 p-8 bg-secondary/30"}>
-      <div className={isElectron() || shouldUseAdminMobileShell() ? "" : "max-w-7xl"}>
+    <main
+      className={
+        isElectron() || shouldUseAdminMobileShell()
+          ? "space-y-4"
+          : "flex-1 p-8 bg-secondary/30"
+      }
+    >
+      <div
+        className={
+          isElectron() || shouldUseAdminMobileShell() ? "" : "max-w-7xl"
+        }
+      >
         <Outlet />
       </div>
     </main>
@@ -46,7 +62,7 @@ export function AdminShell() {
 
   return (
     <div className="admin-legacy-ui min-h-screen bg-background">
-      <nav className="bg-gradient-to-r from-primary to-accent text-white">
+      <nav className="bg-[var(--palette-forest)] text-[var(--palette-ivory)]">
         <div className="px-6 py-4">
           <div className="flex items-center justify-between">
             <Link to="/" className="flex items-center gap-2">
@@ -54,12 +70,16 @@ export function AdminShell() {
                 <Shield className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-xl font-semibold block">Admin Console</span>
+                <span className="text-xl font-semibold block">
+                  Admin Console
+                </span>
                 <span className="text-xs text-white/80">BaytMiftah REOS</span>
               </div>
             </Link>
             <div className="flex items-center gap-3">
-              <Badge className="bg-white/15 text-white border-white/20">{platformRoleLabel(profile)}</Badge>
+              <Badge className="bg-white/15 text-white border-white/20">
+                {platformRoleLabel(profile)}
+              </Badge>
               <Link to="/">
                 <Button variant="secondary" size="sm">
                   Back to Site
@@ -83,7 +103,7 @@ export function AdminShell() {
                   key={item.key}
                   to={item.href}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                    isActive ? "bg-primary text-white" : "hover:bg-secondary"
+                    isActive ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
                   }`}
                 >
                   <Icon className="w-5 h-5" />

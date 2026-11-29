@@ -1452,7 +1452,7 @@ export function AdminLayout({ contentOnly = false }: { contentOnly?: boolean } =
                   to={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
-                    isActive ? "bg-primary text-white" : "hover:bg-secondary"
+                    isActive ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
                   }`}
                 >
                   <Icon className="w-5 h-5" />

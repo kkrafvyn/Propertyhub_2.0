@@ -77,8 +77,12 @@ describe("platform fee schedule", () => {
       "purchase",
       "standard",
     );
-    expect(selected.some((r) => r.rule_key === "platform_fee_sale_standard")).toBe(true);
-    expect(selected.some((r) => r.rule_key === "platform_fee_sale")).toBe(false);
+    expect(
+      selected.some((r) => r.rule_key === "platform_fee_sale_standard"),
+    ).toBe(true);
+    expect(selected.some((r) => r.rule_key === "platform_fee_sale")).toBe(
+      false,
+    );
   });
 
   it("splits buyer vs provider fees so seller-charged fee is not in checkout total", () => {
@@ -110,6 +114,28 @@ describe("platform fee schedule", () => {
     expect(resolved.providerPlatformFeeMinor).toBe(0);
   });
 
+  it("does not charge a disabled avenue, including disabled legacy fallback", () => {
+    const result = resolvePlatformFees({
+      rules: [
+        { ...saleFounding, enabled: false },
+        { ...buyerZero, enabled: false },
+        {
+          rule_key: "transaction_fee",
+          category: "transaction_fees",
+          enabled: false,
+          fee_type: "percentage",
+          fee_value: 10,
+        },
+      ],
+      purpose: "sale",
+      baseMinor: 100000,
+      activeTier: "founding",
+    });
+    expect(result.buyerPlatformFeeMinor).toBe(0);
+    expect(result.providerPlatformFeeMinor).toBe(0);
+    expect(result.matchedRuleKeys).toEqual([]);
+  });
+
   it("applies 2% rental fee to landlord", () => {
     const resolved = resolvePlatformFees({
       rules: [rentFee],
@@ -122,7 +148,11 @@ describe("platform fee schedule", () => {
   });
 
   it("falls back to legacy transaction_fee when no purpose rule matches", () => {
-    const selected = selectPlatformFeeRules([legacy, rentFee], "other", "founding");
+    const selected = selectPlatformFeeRules(
+      [legacy, rentFee],
+      "other",
+      "founding",
+    );
     expect(selected.map((r) => r.rule_key)).toEqual(["transaction_fee"]);
     expect(calculateRuleFeeMinor(legacy, 10_000_00)).toBe(15_000);
   });

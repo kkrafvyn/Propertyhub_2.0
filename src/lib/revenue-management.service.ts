@@ -130,7 +130,11 @@ export type RevenueDashboardMetrics = {
   monthlySeries: Array<{ month: string; amountMinor: number }>;
   dailySeries: Array<{ day: string; amountMinor: number }>;
   categoryBreakdown: Array<{ category: string; amountMinor: number }>;
-  jurisdictionBreakdown: Array<{ jurisdiction: string; amountMinor: number; count: number }>;
+  jurisdictionBreakdown: Array<{
+    jurisdiction: string;
+    amountMinor: number;
+    count: number;
+  }>;
 };
 
 const RULES_CACHE_TTL_MS = 60_000;
@@ -145,7 +149,8 @@ function mapRule(row: Record<string, unknown>): RevenueRule {
     enabled: Boolean(row.enabled),
     fee_type: row.fee_type as FeeType,
     fee_value: row.fee_value == null ? null : Number(row.fee_value),
-    fee_value_secondary: row.fee_value_secondary == null ? null : Number(row.fee_value_secondary),
+    fee_value_secondary:
+      row.fee_value_secondary == null ? null : Number(row.fee_value_secondary),
     currency: String(row.currency || "GHS"),
     min_fee: row.min_fee == null ? null : Number(row.min_fee),
     max_fee: row.max_fee == null ? null : Number(row.max_fee),
@@ -167,7 +172,10 @@ function isRuleEffective(rule: RevenueRule, at = new Date()) {
 
 export const revenueManagementService = {
   async listRules(category?: string) {
-    let query = supabase.from("revenue_rules").select("*").order("sort_order", { ascending: true });
+    let query = supabase
+      .from("revenue_rules")
+      .select("*")
+      .order("sort_order", { ascending: true });
     if (category) query = query.eq("category", category);
     const { data, error } = await query;
     if (error) throw error;
@@ -216,7 +224,13 @@ export const revenueManagementService = {
     return globalRule ? mapRule(globalRule) : null;
   },
 
-  async upsertRule(rule: Partial<RevenueRule> & { rule_key: string; label: string; category: string }) {
+  async upsertRule(
+    rule: Partial<RevenueRule> & {
+      rule_key: string;
+      label: string;
+      category: string;
+    },
+  ) {
     const payload = {
       ...rule,
       updated_at: new Date().toISOString(),
@@ -227,6 +241,30 @@ export const revenueManagementService = {
       .select("*")
       .single();
     if (error) throw error;
+    rulesCache = null;
+    return mapRule(data);
+  },
+
+  async updateRulePricing(rule: RevenueRule) {
+    const { data, error } = await supabase
+      .from("revenue_rules")
+      .update({
+        fee_type: rule.fee_type,
+        fee_value: rule.fee_value,
+        fee_value_secondary: rule.fee_value_secondary,
+        currency: rule.currency,
+        min_fee: rule.min_fee,
+        max_fee: rule.max_fee,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", rule.id)
+      .eq("updated_at", rule.updated_at)
+      .select("*")
+      .single();
+    if (error)
+      throw new Error(
+        "This avenue changed or could not be saved. Refresh the catalog before trying again.",
+      );
     rulesCache = null;
     return mapRule(data);
   },
@@ -247,9 +285,14 @@ export const revenueManagementService = {
     if (rulesCache && rulesCache.expiresAt > Date.now()) {
       return rulesCache.rules.filter((rule) => isRuleEffective(rule));
     }
-    const { data, error } = await supabase.from("revenue_rules").select("*").eq("enabled", true);
+    const { data, error } = await supabase
+      .from("revenue_rules")
+      .select("*")
+      .eq("enabled", true);
     if (error) throw error;
-    const rules = (data || []).map(mapRule).filter((rule) => isRuleEffective(rule));
+    const rules = (data || [])
+      .map(mapRule)
+      .filter((rule) => isRuleEffective(rule));
     rulesCache = { rules, expiresAt: Date.now() + RULES_CACHE_TTL_MS };
     return rules;
   },
@@ -275,10 +318,15 @@ export const revenueManagementService = {
     })) as SubscriptionPlan[];
   },
 
-  async upsertPlan(plan: Partial<SubscriptionPlan> & { plan_key: string; name: string }) {
+  async upsertPlan(
+    plan: Partial<SubscriptionPlan> & { plan_key: string; name: string },
+  ) {
     const { data, error } = await supabase
       .from("subscription_plans")
-      .upsert({ ...plan, updated_at: new Date().toISOString() }, { onConflict: "plan_key" })
+      .upsert(
+        { ...plan, updated_at: new Date().toISOString() },
+        { onConflict: "plan_key" },
+      )
       .select("*")
       .single();
     if (error) throw error;
@@ -294,10 +342,15 @@ export const revenueManagementService = {
     return (data || []) as PromoCode[];
   },
 
-  async upsertPromoCode(promo: Partial<PromoCode> & { code: string; discount_value: number }) {
+  async upsertPromoCode(
+    promo: Partial<PromoCode> & { code: string; discount_value: number },
+  ) {
     const { data, error } = await supabase
       .from("promo_codes")
-      .upsert({ ...promo, updated_at: new Date().toISOString() }, { onConflict: "code" })
+      .upsert(
+        { ...promo, updated_at: new Date().toISOString() },
+        { onConflict: "code" },
+      )
       .select("*")
       .single();
     if (error) throw error;
@@ -322,10 +375,18 @@ export const revenueManagementService = {
     return (data || []) as PaymentGateway[];
   },
 
-  async upsertPaymentGateway(gateway: Partial<PaymentGateway> & { gateway_key: string; display_name: string }) {
+  async upsertPaymentGateway(
+    gateway: Partial<PaymentGateway> & {
+      gateway_key: string;
+      display_name: string;
+    },
+  ) {
     const { data, error } = await supabase
       .from("payment_gateways")
-      .upsert({ ...gateway, updated_at: new Date().toISOString() }, { onConflict: "gateway_key" })
+      .upsert(
+        { ...gateway, updated_at: new Date().toISOString() },
+        { onConflict: "gateway_key" },
+      )
       .select("*")
       .single();
     if (error) throw error;
@@ -333,7 +394,9 @@ export const revenueManagementService = {
   },
 
   async getSettings() {
-    const { data, error } = await supabase.from("platform_settings").select("*");
+    const { data, error } = await supabase
+      .from("platform_settings")
+      .select("*");
     if (error) throw error;
     const settings: Record<string, unknown> = {};
     for (const row of data || []) {
@@ -371,7 +434,10 @@ export const revenueManagementService = {
       p_amount_minor: input.amountMinor,
     });
     if (error) throw error;
-    return (data || { valid: false, error: "Invalid promo code" }) as PromoValidationResult;
+    return (data || {
+      valid: false,
+      error: "Invalid promo code",
+    }) as PromoValidationResult;
   },
 
   async previewCheckoutPricing(input: {
@@ -386,21 +452,31 @@ export const revenueManagementService = {
     orgCollectCheckoutTaxes?: boolean | null;
   }): Promise<CheckoutPricingPreview> {
     const baseMinor = Math.round(input.baseAmountMajor * 100);
-    const settings = await this.getSettings().catch(() => ({} as Record<string, unknown>));
-    const activeTier = String(settings.active_pricing_tier || "founding").replace(/"/g, "");
-    const feeDisplayName = String(settings.platform_fee_display_name || "BaytMiftah platform fee").replace(
-      /^"|"$/g,
-      "",
+    const settings = await this.getSettings().catch(
+      () => ({}) as Record<string, unknown>,
     );
+    const activeTier = String(
+      settings.active_pricing_tier || "founding",
+    ).replace(/"/g, "");
+    const feeDisplayName = String(
+      settings.platform_fee_display_name || "BaytMiftah platform fee",
+    ).replace(/^"|"$/g, "");
 
     let orgFees = input.orgCollectPlatformFees;
     let orgTaxes = input.orgCollectCheckoutTaxes;
-    if (input.organizationId && (orgFees === undefined || orgTaxes === undefined)) {
+    if (
+      input.organizationId &&
+      (orgFees === undefined || orgTaxes === undefined)
+    ) {
       try {
         const { countryRulesService } = await import("./country-rules.service");
-        const orgSettings = await countryRulesService.getOrganizationSettings(input.organizationId);
-        if (orgFees === undefined) orgFees = orgSettings?.collect_platform_fees ?? true;
-        if (orgTaxes === undefined) orgTaxes = orgSettings?.collect_checkout_taxes ?? true;
+        const orgSettings = await countryRulesService.getOrganizationSettings(
+          input.organizationId,
+        );
+        if (orgFees === undefined)
+          orgFees = orgSettings?.collect_platform_fees ?? true;
+        if (orgTaxes === undefined)
+          orgTaxes = orgSettings?.collect_checkout_taxes ?? true;
       } catch {
         /* inherit platform defaults */
       }
@@ -447,8 +523,10 @@ export const revenueManagementService = {
     if (input.includeProcessingFee) {
       const gateways = await this.listPaymentGateways().catch(() => []);
       const gateway =
-        gateways.find((g) => g.gateway_key === (input.gatewayKey || "payangels") && g.enabled) ||
-        gateways.find((g) => g.enabled);
+        gateways.find(
+          (g) =>
+            g.gateway_key === (input.gatewayKey || "payangels") && g.enabled,
+        ) || gateways.find((g) => g.enabled);
       if (gateway) {
         processingFeeMinor = calculateProcessingFeeMinor({
           gatewayFeeType: gateway.fee_type,
@@ -465,7 +543,10 @@ export const revenueManagementService = {
       providerPlatformFeeMinor: resolved.providerPlatformFeeMinor,
       processingFeeMinor,
       discountMinor,
-      totalMinor: Math.max(0, subtotalMinor - discountMinor + processingFeeMinor),
+      totalMinor: Math.max(
+        0,
+        subtotalMinor - discountMinor + processingFeeMinor,
+      ),
       promoCode,
       feeDisplayName: resolved.feeDisplayName,
       feeBreakdown: resolved.feeBreakdown,
@@ -515,11 +596,18 @@ export const revenueManagementService = {
         .gte("created_at", startOfDay.toISOString()),
       supabase
         .from("property_transactions")
-        .select("amount_minor, purpose, status, created_at, property:properties(country, region, city, subdivision_code)")
+        .select(
+          "amount_minor, purpose, status, created_at, property:properties(country, region, city, subdivision_code)",
+        )
         .eq("status", "success")
         .gte("created_at", startOfMonth.toISOString()),
-      supabase.from("escrow_holds").select("amount_minor, status").in("status", ["held", "partially_released"]),
-      supabase.from("user_wallets").select("available_balance_minor, escrow_balance_minor"),
+      supabase
+        .from("escrow_holds")
+        .select("amount_minor, status")
+        .in("status", ["held", "partially_released"]),
+      supabase
+        .from("user_wallets")
+        .select("available_balance_minor, escrow_balance_minor"),
       supabase.from("organization_wallets").select("available_balance_minor"),
       supabase
         .from("commissions")
@@ -533,7 +621,10 @@ export const revenueManagementService = {
     ]);
 
     const sumMinor = (rows: Array<{ amount_minor?: number | null }> | null) =>
-      (rows || []).reduce((total, row) => total + Number(row.amount_minor || 0), 0);
+      (rows || []).reduce(
+        (total, row) => total + Number(row.amount_minor || 0),
+        0,
+      );
 
     const todayRevenueMinor = sumMinor(todayTxns);
     const monthRevenueMinor = sumMinor(monthTxns);
@@ -546,9 +637,15 @@ export const revenueManagementService = {
     const walletBalanceMinor =
       (userWallets || []).reduce(
         (total, row) =>
-          total + Number(row.available_balance_minor || 0) + Number(row.escrow_balance_minor || 0),
+          total +
+          Number(row.available_balance_minor || 0) +
+          Number(row.escrow_balance_minor || 0),
         0,
-      ) + (orgWallets || []).reduce((total, row) => total + Number(row.available_balance_minor || 0), 0);
+      ) +
+      (orgWallets || []).reduce(
+        (total, row) => total + Number(row.available_balance_minor || 0),
+        0,
+      );
 
     const pendingPayoutsMinor = (payoutRequests || []).reduce(
       (total, row) => total + Number(row.amount_minor || 0),
@@ -594,24 +691,35 @@ export const revenueManagementService = {
 
     const plans = await this.listPlans().catch(() => []);
     const recurringRevenueMinor = plans
-      .filter((plan) => plan.is_active && !plan.is_custom_pricing && plan.price_amount)
+      .filter(
+        (plan) =>
+          plan.is_active && !plan.is_custom_pricing && plan.price_amount,
+      )
       .reduce((total, plan) => total + Number(plan.price_amount) * 100, 0);
 
-    const jurisdictionMap = new Map<string, { amountMinor: number; count: number }>();
+    const jurisdictionMap = new Map<
+      string,
+      { amountMinor: number; count: number }
+    >();
     for (const txn of monthTxns || []) {
-      const property = (txn as {
-        property?: {
-          country?: string | null;
-          region?: string | null;
-          city?: string | null;
-          subdivision_code?: string | null;
-        } | null;
-      }).property;
+      const property = (
+        txn as {
+          property?: {
+            country?: string | null;
+            region?: string | null;
+            city?: string | null;
+            subdivision_code?: string | null;
+          } | null;
+        }
+      ).property;
       const snapshot = buildPropertyComplianceSnapshot(property || {});
       const label = snapshot.subdivisionLabel
         ? `${snapshot.jurisdictionId} · ${snapshot.subdivisionLabel}`
         : snapshot.context.pack.label;
-      const current = jurisdictionMap.get(label) || { amountMinor: 0, count: 0 };
+      const current = jurisdictionMap.get(label) || {
+        amountMinor: 0,
+        count: 0,
+      };
       current.amountMinor += Number(txn.amount_minor || 0);
       current.count += 1;
       jurisdictionMap.set(label, current);
