@@ -7,6 +7,8 @@ for (const [variant, android, color] of [['consumer','android','#123C32'],['work
   const source = `public/brand/${variant === 'consumer' ? 'app-icon' : 'app-icon-workspace'}.svg`;
   const opaque = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${color}"/>${mark}</svg>`;
   const folder = variant === 'consumer' ? 'public/icons' : 'public/icons/workspace';
+  await fs.writeFile(`${android}/app/src/main/res/values/ic_launcher_background.xml`, `<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">${color}</color></resources>\n`);
+  await fs.writeFile(`${android}/app/src/main/res/drawable/ic_launcher_background.xml`, `<?xml version="1.0" encoding="utf-8"?><vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="${color}" android:pathData="M0,0h108v108h-108z"/></vector>\n`);
   await fs.mkdir(folder,{recursive:true});
   for (const [name,size] of [['icon-192',192],['icon-512',512],['icon-512-maskable',512],['apple-touch-icon',180],['favicon-48',48],['favicon-32',32]]) {
     await sharp(Buffer.from(opaque)).resize(size,size).png().toFile(`${folder}/${name}.png`);
@@ -25,6 +27,17 @@ for (const [variant, android, color] of [['consumer','android','#123C32'],['work
   const splash = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732"><rect width="2732" height="2732" fill="${color}"/><g transform="translate(1110 1110)">${mark}</g></svg>`;
   for (const suffix of ['', '-1', '-2']) {
     await sharp(Buffer.from(splash)).png().toFile(`${ios}/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732${suffix}.png`);
+  }
+  // Replace every legacy density/orientation launch image, including pre-Android 12.
+  const resources = `${android}/app/src/main/res`;
+  for (const directory of await fs.readdir(resources, { withFileTypes: true })) {
+    if (!directory.isDirectory() || !directory.name.startsWith('drawable')) continue;
+    const file = `${resources}/${directory.name}/splash.png`;
+    try { await fs.access(file); } catch { continue; }
+    const { width, height } = await sharp(file).metadata();
+    const size = Math.round(Math.min(width, height) * .24);
+    const screen = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="${color}"/><g transform="translate(${(width-size)/2} ${(height-size)/2}) scale(${size/512})">${mark}</g></svg>`;
+    await sharp(Buffer.from(screen)).png().toFile(file);
   }
   for (const [density,size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]) {
     const dir = `${android}/app/src/main/res/mipmap-${density}`;

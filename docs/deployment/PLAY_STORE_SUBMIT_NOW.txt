@@ -1,0 +1,103 @@
+BAYTMIFTAH — SUBMIT TO GOOGLE PLAY (TODAY)
+==========================================
+
+You have signed AABs ready on this machine:
+
+  Consumer  com.baymiftah.app
+    release\consumer-release.aab
+    (same as android\app\build\outputs\bundle\release\app-release.aab)
+
+  Workspace com.baymiftah.workspace
+    release\workspace-release.aab
+    (same as android-business\app\build\outputs\bundle\release\app-release.aab)
+
+Upload keystores (local, gitignored): play-keystores\consumer-upload.keystore
+  Alias: baytmiftah-consumer   Password: stored locally; do not place it in source control
+
+IMPORTANT: Play Console must use the SAME upload key you signed with, OR this is the
+first upload and Play App Signing will register this key. If you already registered a
+different upload key in Console, rebuild with that keystore or reset upload key in Console.
+
+----------------------------------------------------------------------
+OPTION A — Manual upload (fastest if GitHub Play secrets are not set)
+----------------------------------------------------------------------
+
+1. Open https://play.google.com/console
+
+2. Create two apps (if not already):
+   - BaytMiftah          → Application ID: com.baymiftah.app
+   - BaytMiftah Workspace → Application ID: com.baytmiftah.workspace
+
+3. For EACH app, complete one-time setup:
+   - App access, Ads, Content rating questionnaire, Target audience, News app (No)
+   - Data safety form (declare data collected — auth, location if used, etc.)
+   - Privacy policy URL: https://www.baytmiftah.com/legal/privacy
+   - Store listing (copy from marketing\google-play\consumer\ or workspace\):
+       * Short + full description → store-listing.md
+       * App icon 512×512 → play-store-icon-512.png
+       * Feature graphic → feature-graphic-play.jpg
+       * Phone screenshots → screenshots\phone\ (2–8 images)
+       * Optional video → app-preview.mp4
+   - Contact: support@baytmiftah.com
+   - Website: https://www.baytmiftah.com
+
+4. Upload the AAB:
+   Release → Testing → Internal testing → Create new release
+   → Upload release\consumer-release.aab (or workspace AAB)
+   → Release name e.g. 1.0.0 (1) → Review release → Start rollout to Internal testing
+
+5. Add testers (email list) under Internal testing → Testers.
+
+6. When internal looks good: promote track to Closed/Open/Production in Console.
+
+----------------------------------------------------------------------
+OPTION B — GitHub Actions (repeatable uploads)
+----------------------------------------------------------------------
+
+Your repo is MISSING these GitHub secrets (required for workflow):
+
+  PLAY_SERVICE_ACCOUNT_JSON
+  PLAY_CONSUMER_KEYSTORE_B64 + PLAY_CONSUMER_KEYSTORE_PASSWORD + aliases
+  PLAY_WORKSPACE_KEYSTORE_B64 + PLAY_WORKSPACE_KEYSTORE_PASSWORD + aliases
+
+(VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are already configured.)
+
+Generate secret values locally:
+
+  node scripts/play/print-play-github-secrets.mjs
+
+Paste each into GitHub → Settings → Secrets → Actions.
+
+Service account: Google Cloud → IAM → Service account → JSON key;
+  Play Console → Users → Invite service account (Release manager).
+
+Then run:
+
+  GitHub → Actions → Google Play Upload → Run workflow
+    variant: both (or consumer / workspace)
+    version: 1.0.0
+    track: internal
+    status: completed
+
+----------------------------------------------------------------------
+Before users can log in on production builds
+----------------------------------------------------------------------
+
+Supabase → Authentication → URL configuration → Redirect URLs:
+
+  com.baymiftah.app://auth/callback
+  com.baymiftah.workspace://auth/callback
+
+See docs/deployment/MOBILE_SETUP.md
+
+----------------------------------------------------------------------
+Social (store listing / marketing)
+----------------------------------------------------------------------
+
+  Facebook:  https://www.facebook.com/baytmiftah/
+  Instagram: https://www.instagram.com/bayt_miftah/
+  TikTok:    https://www.tiktok.com/@baytmiftah
+
+marketing\SOCIAL_PROFILES.txt
+
+======================================================================
