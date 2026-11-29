@@ -15,4 +15,10 @@ describe('backup readiness evidence', () => {
     expect(backupConfiguration({}).status).toBe('failed');
     expect(backupConfiguration({BACKUP_ENABLED:'false'}).status).toBe('disabled');
   });
+  it('accepts an encrypted GitHub destination without requiring an S3 subscription', () => {
+    const env = { SUPABASE_DB_PASSWORD: 'fixture', SUPABASE_SERVICE_ROLE_KEY: 'fixture', BACKUP_GITHUB_REPOSITORY: 'owner/private-backups', BACKUP_ENCRYPTION_KEY: 'ab'.repeat(32) };
+    expect(backupConfiguration(env).status).toBe('ready');
+    expect(backupConfiguration({...env, BACKUP_ENCRYPTION_KEY: ''}).status).toBe('failed');
+    expect(backupConfiguration({...env, BACKUP_ENCRYPTION_KEY: 'short'}).status).toBe('failed');
+  });
 });

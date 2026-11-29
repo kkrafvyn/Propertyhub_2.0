@@ -26,7 +26,8 @@ function truthyFlag(value) {
 }
 
 function randomKey(bytes = 32) {
-  const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const alphabet =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   let out = "";
   const random = crypto.getRandomValues(new Uint8Array(bytes));
   for (const byte of random) {
@@ -39,16 +40,27 @@ function resolveAiProvider(env) {
   const explicit = (env.AI_PROVIDER || "").trim().toLowerCase();
   const hasOpenAi = Boolean(env.OPENAI_API_KEY?.trim());
   const hasQwen = Boolean(env.QWEN_API_KEY?.trim());
+  const hasNvidia = Boolean(env.NVIDIA_API_KEY?.trim());
+  const hasGemini = Boolean(env.GEMINI_API_KEY?.trim());
 
-  if (explicit === "openai" || explicit === "qwen") {
+  if (
+    explicit === "openai" ||
+    explicit === "qwen" ||
+    explicit === "nvidia" ||
+    explicit === "gemini"
+  ) {
     if (explicit === "openai" && hasOpenAi) return "openai";
     if (explicit === "qwen" && hasQwen) return "qwen";
+    if (explicit === "nvidia" && hasNvidia) return "nvidia";
+    if (explicit === "gemini" && hasGemini) return "gemini";
     return "";
   }
 
   if (hasOpenAi && !hasQwen) return "openai";
   if (hasQwen && !hasOpenAi) return "qwen";
   if (hasOpenAi && hasQwen) return "openai";
+  if (hasNvidia) return "nvidia";
+  if (hasGemini) return "gemini";
   return "";
 }
 
@@ -58,7 +70,9 @@ function main() {
 
   if (!payments.INTERNAL_AUTOMATIONS_KEY) {
     payments.INTERNAL_AUTOMATIONS_KEY = randomKey(48);
-    upsertRootEnv({ INTERNAL_AUTOMATIONS_KEY: payments.INTERNAL_AUTOMATIONS_KEY });
+    upsertRootEnv({
+      INTERNAL_AUTOMATIONS_KEY: payments.INTERNAL_AUTOMATIONS_KEY,
+    });
     console.log("Generated INTERNAL_AUTOMATIONS_KEY");
   }
 
@@ -74,7 +88,9 @@ function main() {
   }
 
   writeServerSecretsFile(PAYMENTS_PATH, { ...rootEnv, ...payments });
-  console.log(`Synced ${path.relative(PROJECT_ROOT, PAYMENTS_PATH)} from root .env`);
+  console.log(
+    `Synced ${path.relative(PROJECT_ROOT, PAYMENTS_PATH)} from root .env`,
+  );
 
   const aiProvider = resolveAiProvider(payments);
   const aiEnabled = Boolean(aiProvider);
@@ -89,19 +105,24 @@ function main() {
     truthyFlag(rootEnv.PAYANGELS_LIVE_CERTIFIED),
   );
   // This general sync command cannot prove that payment Edge functions were deployed.
-  const payangelsReady = payangelsPrerequisites && truthyFlag(rootEnv.VITE_PAYANGELS_CONFIGURED);
+  const payangelsReady =
+    payangelsPrerequisites && truthyFlag(rootEnv.VITE_PAYANGELS_CONFIGURED);
 
   const clientUpdates = {
     VITE_WEB_PUSH_PUBLIC_KEY: payments.WEB_PUSH_PUBLIC_KEY,
     VITE_OPENAI_ENABLED: aiEnabled ? "true" : rootEnv.VITE_OPENAI_ENABLED || "",
     VITE_AI_ENABLED: aiEnabled ? "true" : rootEnv.VITE_AI_ENABLED || "",
     VITE_AI_PROVIDER: aiProvider || rootEnv.VITE_AI_PROVIDER || "",
-    VITE_RESEND_CONFIGURED: payments.RESEND_API_KEY ? "true" : rootEnv.VITE_RESEND_CONFIGURED || "",
+    VITE_RESEND_CONFIGURED: payments.RESEND_API_KEY
+      ? "true"
+      : rootEnv.VITE_RESEND_CONFIGURED || "",
     VITE_PAYANGELS_CONFIGURED: payangelsReady ? "true" : "false",
   };
 
-  if (!rootEnv.VITE_PUBLIC_APP_URL) clientUpdates.VITE_PUBLIC_APP_URL = payments.PUBLIC_APP_URL;
-  if (!rootEnv.VITE_SITE_URL) clientUpdates.VITE_SITE_URL = payments.PUBLIC_APP_URL;
+  if (!rootEnv.VITE_PUBLIC_APP_URL)
+    clientUpdates.VITE_PUBLIC_APP_URL = payments.PUBLIC_APP_URL;
+  if (!rootEnv.VITE_SITE_URL)
+    clientUpdates.VITE_SITE_URL = payments.PUBLIC_APP_URL;
 
   for (const key of [
     "VITE_PAYANGELS_PUBLIC_KEY",
@@ -120,23 +141,27 @@ function main() {
 
   const configured = {
     payangels: payangelsReady,
-    resend: Boolean(payments.RESEND_API_KEY && payments.NOTIFICATION_EMAIL_FROM),
+    resend: Boolean(
+      payments.RESEND_API_KEY && payments.NOTIFICATION_EMAIL_FROM,
+    ),
     prembly: Boolean(
       payments.PREMBLY_API_KEY &&
-        payments.PREMBLY_PUBLIC_KEY &&
-        payments.PREMBLY_ORGANISATION_ID &&
-        rootEnv.VITE_PREMBLY_WIDGET_KEY &&
-        rootEnv.VITE_PREMBLY_WIDGET_ID,
+      payments.PREMBLY_PUBLIC_KEY &&
+      payments.PREMBLY_ORGANISATION_ID &&
+      rootEnv.VITE_PREMBLY_WIDGET_KEY &&
+      rootEnv.VITE_PREMBLY_WIDGET_ID,
     ),
-    webPush: Boolean(payments.WEB_PUSH_PUBLIC_KEY && payments.WEB_PUSH_PRIVATE_KEY),
+    webPush: Boolean(
+      payments.WEB_PUSH_PUBLIC_KEY && payments.WEB_PUSH_PRIVATE_KEY,
+    ),
     openAi: aiEnabled,
     ai: aiEnabled,
     // payangels: Boolean(payments.STRIPE_SECRET_KEY && rootEnv.VITE_STRIPE_PUBLIC_KEY),
     exchangeRates: Boolean(rootEnv.VITE_EXCHANGE_RATE_API_KEY),
     blockchain: Boolean(
       rootEnv.VITE_PROPERTY_TOKEN_ADDRESS ||
-        rootEnv.VITE_PROPERTY_ESCROW_ADDRESS ||
-        rootEnv.VITE_VERIFICATION_REGISTRY_ADDRESS,
+      rootEnv.VITE_PROPERTY_ESCROW_ADDRESS ||
+      rootEnv.VITE_VERIFICATION_REGISTRY_ADDRESS,
     ),
     mls: Boolean(
       (payments.MLS_API_KEY && payments.MLS_FEED_URL) ||
@@ -152,7 +177,9 @@ function main() {
 
   const missing = [];
   if (!configured.payangels) {
-    missing.push("PayAngel: provider credentials/endpoints + verified contract + certification + deployed payment Edge functions");
+    missing.push(
+      "PayAngel: provider credentials/endpoints + verified contract + certification + deployed payment Edge functions",
+    );
   }
   if (!configured.resend) {
     missing.push("Resend: RESEND_API_KEY + NOTIFICATION_EMAIL_FROM in .env");
@@ -163,11 +190,15 @@ function main() {
     );
   }
   if (!configured.ai) {
-    missing.push("AI: set AI_PROVIDER=openai + OPENAI_API_KEY, or AI_PROVIDER=qwen + QWEN_API_KEY");
+    missing.push(
+      "AI: set AI_PROVIDER=openai + OPENAI_API_KEY, AI_PROVIDER=qwen + QWEN_API_KEY, or AI_PROVIDER=nvidia + NVIDIA_API_KEY",
+    );
   }
   // PayAngels is no longer required in this deployment.
-  if (!configured.blockchain) missing.push("Deploy contracts + VITE_PROPERTY_*_ADDRESS");
-  if (!configured.mls) missing.push("MLS/Zillow/Realtor API key + HTTPS feed URL (optional)");
+  if (!configured.blockchain)
+    missing.push("Deploy contracts + VITE_PROPERTY_*_ADDRESS");
+  if (!configured.mls)
+    missing.push("MLS/Zillow/Realtor API key + HTTPS feed URL (optional)");
 
   if (missing.length) {
     console.log("\nStill needs API keys in .env (then re-run this script):");

@@ -6,6 +6,13 @@ const ROOT_ENV_PATH = path.join(PROJECT_ROOT, ".env");
 
 const SERVER_KEYS = [
   "PUBLIC_APP_URL",
+  "SMS_PROVIDER",
+  "SASUSYNC_API_KEY",
+  "SASUSYNC_SENDER_ID",
+  "SASUSYNC_SANDBOX",
+  "SEND_SMS_HOOK_SECRET",
+  "ARKESEL_API_KEY",
+  "ARKESEL_SENDER_ID",
   "APP_HEALTH_URL",
   "PAYANGELS_SECRET_KEY",
   "PAYANGELS_WEBHOOK_SECRET",
@@ -66,8 +73,12 @@ function parseEnvFile(filePath) {
 
 function loadProjectEnv() {
   const rootEnv = parseEnvFile(ROOT_ENV_PATH);
-  const legacyPayments = parseEnvFile(path.join(PROJECT_ROOT, "supabase", ".env.payments"));
-  const legacyLocal = parseEnvFile(path.join(PROJECT_ROOT, "supabase", ".env.local"));
+  const legacyPayments = parseEnvFile(
+    path.join(PROJECT_ROOT, "supabase", ".env.payments"),
+  );
+  const legacyLocal = parseEnvFile(
+    path.join(PROJECT_ROOT, "supabase", ".env.local"),
+  );
   return { ...legacyPayments, ...legacyLocal, ...rootEnv, ...process.env };
 }
 
@@ -80,9 +91,12 @@ function buildServerSecrets(env = loadProjectEnv()) {
 
   const secrets = {
     PUBLIC_APP_URL: appUrl,
-    NOTIFICATION_EMAIL_FROM: env.NOTIFICATION_EMAIL_FROM || "noreply@baytmiftah.com",
-    NOTIFICATION_EMAIL_REPLY_TO: env.NOTIFICATION_EMAIL_REPLY_TO || "support@baytmiftah.com",
-    WEB_PUSH_CONTACT_EMAIL: env.WEB_PUSH_CONTACT_EMAIL || "mailto:support@baytmiftah.com",
+    NOTIFICATION_EMAIL_FROM:
+      env.NOTIFICATION_EMAIL_FROM || "noreply@baytmiftah.com",
+    NOTIFICATION_EMAIL_REPLY_TO:
+      env.NOTIFICATION_EMAIL_REPLY_TO || "support@baytmiftah.com",
+    WEB_PUSH_CONTACT_EMAIL:
+      env.WEB_PUSH_CONTACT_EMAIL || "mailto:support@baytmiftah.com",
     OPENAI_MODEL: env.OPENAI_MODEL || "gpt-4o-mini",
   };
 
@@ -95,7 +109,8 @@ function buildServerSecrets(env = loadProjectEnv()) {
   }
 
   if (!secrets.ALLOWED_ORIGINS) {
-    const vercelPublic = env.VERCEL_PUBLIC_APP_URL || appUrl.replace(/\/+$/, "");
+    const vercelPublic =
+      env.VERCEL_PUBLIC_APP_URL || appUrl.replace(/\/+$/, "");
     const origins = new Set([
       "http://localhost:5173",
       "http://127.0.0.1:5173",
@@ -112,7 +127,9 @@ function buildServerSecrets(env = loadProjectEnv()) {
     secrets.EXCHANGE_RATE_API_KEY = env.VITE_EXCHANGE_RATE_API_KEY;
   }
 
-  return Object.fromEntries(SERVER_KEYS.map((key) => [key, secrets[key] || ""]));
+  return Object.fromEntries(
+    SERVER_KEYS.map((key) => [key, secrets[key] || ""]),
+  );
 }
 
 function writeServerSecretsFile(targetPath, env = loadProjectEnv()) {

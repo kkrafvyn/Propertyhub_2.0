@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { loadProjectEnv } from '../load-project-env.mjs';
+import { deliverHealthAlert } from './lib/deliver-health-alert.mjs';
 // Operational health check — verifies the live Supabase project is reachable
 // and reports queue backlogs so a scheduler/monitor can alert on regressions.
 // Exit code 1 = unhealthy (unreachable or a queue is stuck).
@@ -6,11 +8,12 @@ import "../lib/ensure-node-websocket.mjs";
 import { createClient } from '@supabase/supabase-js';
 import { assessBackupEvidence } from '../backup/lib/backup-evidence.mjs';
 
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const env = loadProjectEnv();
+const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !serviceRoleKey) {
-  const optional = process.env.HEALTH_CHECK_SKIP_IF_UNCONFIGURED === 'true';
+  const optional = env.HEALTH_CHECK_SKIP_IF_UNCONFIGURED === 'true';
   const summary = {
     checkedAt: new Date().toISOString(),
     healthy: false,
@@ -30,15 +33,16 @@ const checks = [];
 let healthy = true;
 
 if (
-  process.env.HEALTH_CHECK_REQUIRE_ALERTS === 'true' &&
-  !process.env.OPS_ALERT_WEBHOOK_URL?.trim()
+  env.HEALTH_CHECK_REQUIRE_ALERTS === 'true' &&
+  !env.OPS_ALERT_WEBHOOK_URL?.trim() &&
+  !(env.OPS_ALERT_EMAIL?.trim() && env.NOTIFICATION_EMAIL_FROM?.trim() && env.RESEND_API_KEY?.trim())
 ) {
   healthy = false;
   checks.push({
     name: 'alert delivery configuration',
     level: 'fail',
     error:
-      'OPS_ALERT_WEBHOOK_URL is required when HEALTH_CHECK_REQUIRE_ALERTS=true (configure GitHub secret OPS_ALERT_WEBHOOK_URL)',
+      'Configure either an alert webhook or the complete email alert destination, sender and provider key',
   });
 }
 
@@ -70,12 +74,12 @@ try {
 
 const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-for (const [name, url, contentType] of [
-  ['web application', process.env.APP_HEALTH_URL, 'text/html'],
-  ['authentication API', `${supabaseUrl}/auth/v1/health`, 'json'],
+for (const [name, url, contentType, headers] of [
+  ['web application', env.APP_HEALTH_URL, 'text/html'],
+  ['authentication API', `${supabaseUrl}/auth/v1/health`, 'json', { apikey: env.VITE_SUPABASE_ANON_KEY || serviceRoleKey }],
 ]) {
   if (!url) {
-    const optional = process.env.HEALTH_CHECK_OPTIONAL_APP_PROBE === 'true';
+    const optional = env.HEALTH_CHECK_OPTIONAL_APP_PROBE === 'true';
     checks.push({
       name,
       level: optional ? 'warn' : 'fail',
@@ -87,7 +91,7 @@ for (const [name, url, contentType] of [
     continue;
   }
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000), redirect: 'error' });
     if (!response.ok || !response.headers.get('content-type')?.includes(contentType)) throw new Error(`Unexpected HTTP ${response.status}`);
     await response.body?.cancel(); checks.push({ name, level: 'ok' });
   } catch { healthy = false; checks.push({ name, level: 'fail', error: 'Endpoint unavailable or returned an unexpected response' }); }
@@ -154,33 +158,15 @@ const summary = {
 
 const { data: previous } = await supabase.from('operational_events').select('metadata')
   .eq('service', 'scheduled-health').eq('event_type', 'health_snapshot').order('created_at', { ascending: false }).limit(1).maybeSingle();
+summary.alertDelivery = await deliverHealthAlert({url:env.OPS_ALERT_WEBHOOK_URL,emailTo:env.OPS_ALERT_EMAIL,emailFrom:env.NOTIFICATION_EMAIL_FROM,resendApiKey:env.RESEND_API_KEY,summary,previousHealthy:previous?.metadata?.healthy});
+if (summary.alertDelivery.status === 'failed' || (summary.alertDelivery.status === 'not_configured' && env.HEALTH_CHECK_REQUIRE_ALERTS === 'true')) {
+  healthy=false; summary.healthy=false;
+}
 const { error: recordError } = await supabase.from('operational_events').insert({
   service: 'scheduled-health', event_type: 'health_snapshot', severity: healthy ? 'info' : 'error',
   message: healthy ? 'Scheduled health checks passed' : 'Scheduled health checks failed', metadata: summary,
 });
-if (recordError) { healthy = false; summary.healthy = false; checks.push({ name:'telemetry persistence', level:'fail' }); }
-
-console.log(JSON.stringify(summary, null, 2));
-
-const alertWebhook = process.env.OPS_ALERT_WEBHOOK_URL?.trim();
-const recovered = healthy && previous?.metadata?.healthy === false;
-if ((!healthy || recovered) && alertWebhook) {
-  try {
-    const response = await fetch(alertWebhook, {
-      method: 'POST',
-      signal: AbortSignal.timeout(10000),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: `BaytMiftah health check ${recovered ? 'RECOVERED' : 'FAILED'} at ${summary.checkedAt}`,
-        healthy,
-        checks: checks.filter((c) => c.level === 'fail'),
-      }),
-    });
-    if (!response.ok) throw new Error(`Alert endpoint HTTP ${response.status}`);
-  } catch (alertError) {
-    console.error('Alert webhook delivery failed');
-    healthy = false;
-  }
-}
+if (recordError) { healthy = false; summary.healthy = false; checks.push({name:'telemetry persistence',level:'fail'}); }
+console.log(JSON.stringify(summary,null,2));
 
 process.exit(healthy ? 0 : 1);

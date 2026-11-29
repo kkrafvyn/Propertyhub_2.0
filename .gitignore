@@ -27,7 +27,9 @@ deployments/
 .tmp/
 test-results/
 playwright-report/
+.play-console-profile/
 security-results/
+.bla-release/
 .cache/security-tools/
 .github/zap/.auth-token
 dist-desktop/

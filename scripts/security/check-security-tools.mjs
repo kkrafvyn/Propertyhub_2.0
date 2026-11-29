@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveSecurityTool } from "./lib/resolve-tool.mjs";
+import { trufflehogBinary } from './lib/trufflehog-tool.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = path.join(ROOT, ".cache", "security-tools");
@@ -34,6 +35,8 @@ const semgrep = resolveSecurityTool("semgrep");
 const trivy = resolveSecurityTool("trivy");
 
 check("Gitleaks", gitleaks);
+const trufflehog = trufflehogBinary();
+check("TruffleHog", existsSync(trufflehog) ? { command: trufflehog, prefixArgs: [], via: 'pinned-cache' } : null);
 check("Semgrep", semgrep, ["--version"]);
 check("Trivy", trivy, ["--version"]);
 

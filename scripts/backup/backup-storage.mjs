@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Download Supabase Storage objects to local backup folder.
  * Requires SUPABASE_SERVICE_ROLE_KEY in root .env (Settings → API → service_role).
@@ -9,15 +8,6 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { loadProjectEnv } from "../load-project-env.mjs";
 import { writeJson } from "./lib/paths.mjs";
-
-const DEFAULT_BUCKETS = [
-  "property-media",
-  "receipts",
-  "documents",
-  "organization-assets",
-  "kyc-documents",
-  "maintenance-media",
-];
 
 async function listAllObjects(supabase, bucket, prefix = "") {
   const objects = [];
@@ -32,9 +22,6 @@ async function listAllObjects(supabase, bucket, prefix = "") {
     });
 
     if (error) {
-      if (error.message?.includes("not found") || error.message?.includes("Bucket")) {
-        return objects;
-      }
       throw error;
     }
 
@@ -57,23 +44,25 @@ async function listAllObjects(supabase, bucket, prefix = "") {
   return objects;
 }
 
-export async function backupStorage(outputDir, bucketNames = DEFAULT_BUCKETS) {
+export async function backupStorage(outputDir, bucketNames) {
   const env = loadProjectEnv();
   const url = env.VITE_SUPABASE_URL;
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !serviceKey) {
-    console.warn(
-      "  ○ Storage backup skipped — set SUPABASE_SERVICE_ROLE_KEY in .env (Supabase → Settings → API)",
-    );
-    return { skipped: true, reason: "missing_service_role_key", buckets: [] };
+    throw new Error("Storage backup requires the Supabase URL and service role key");
   }
 
   const supabase = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const storageRoot = path.join(outputDir, "storage");
+  if (!bucketNames) {
+    const { data: buckets, error } = await supabase.storage.listBuckets();
+    if (error) throw error;
+    bucketNames = (buckets || []).map(bucket => bucket.name);
+  }
+  const storageRoot = path.resolve(outputDir, "storage");
   fs.mkdirSync(storageRoot, { recursive: true });
 
   const manifest = {
@@ -94,7 +83,11 @@ export async function backupStorage(outputDir, bucketNames = DEFAULT_BUCKETS) {
         continue;
       }
 
-      const dest = path.join(storageRoot, bucket, object.path);
+      const bucketRoot = path.resolve(storageRoot, bucket);
+      const dest = path.resolve(bucketRoot, object.path);
+      if (!bucketRoot.startsWith(storageRoot + path.sep) || !dest.startsWith(bucketRoot + path.sep)) {
+        throw new Error("Unsafe storage object path; backup stopped");
+      }
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       const buffer = Buffer.from(await data.arrayBuffer());
       fs.writeFileSync(dest, buffer);
@@ -111,6 +104,7 @@ export async function backupStorage(outputDir, bucketNames = DEFAULT_BUCKETS) {
   }
 
   writeJson(path.join(storageRoot, "manifest.json"), manifest);
+  if (manifest.buckets.some(bucket => bucket.failed > 0)) throw new Error("Storage backup is incomplete; one or more downloads failed");
   return manifest;
 }
 

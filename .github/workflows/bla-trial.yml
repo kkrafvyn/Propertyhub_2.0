@@ -1,0 +1,44 @@
+name: BLA release trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Trial build target
+        type: choice
+        options: [web, marketing, desktop]
+        default: web
+      intensity:
+        description: BLA intensity
+        type: choice
+        options: [stealth, balanced]
+        default: stealth
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: https://test.supabase.co
+      VITE_SUPABASE_ANON_KEY: test-anon-key
+      BLA_TRIAL_TARGET: ${{ inputs.target }}
+      BLA_TRIAL_INTENSITY: ${{ inputs.intensity }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:hardening
+      - run: npm run build:hardened -- "$BLA_TRIAL_TARGET" "$BLA_TRIAL_INTENSITY"
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@0b2256b8c012f0828dc542b3febcab082c67f72b # v4.3.4
+        with:
+          name: bla-trial-evidence
+          path: security-results/bla-*.json
+          if-no-files-found: warn

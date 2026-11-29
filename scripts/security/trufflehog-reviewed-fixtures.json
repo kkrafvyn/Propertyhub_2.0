@@ -1,0 +1,20 @@
+[
+  {
+    "file": ".env.example",
+    "detector": "Postgres",
+    "sha256": "ccced3cdf3354fda643b507569361837b2dc2918660b27b37b46a70e7c979387",
+    "reason": "Commented connection example with the literal password placeholder."
+  },
+  {
+    "file": "supabase/.env.local.example",
+    "detector": "Postgres",
+    "sha256": "ccced3cdf3354fda643b507569361837b2dc2918660b27b37b46a70e7c979387",
+    "reason": "The same commented connection example in historical setup instructions."
+  },
+  {
+    "file": "supabase/functions/_shared/cors.test.ts",
+    "detector": "URI",
+    "sha256": "f723a0ff2bf0fc986280c5c1432c3beeea815687f8da3ff725b2efb54b5ffc55",
+    "reason": "Deliberately invalid user:pass URL used to test rejection of credentialed origins."
+  }
+]

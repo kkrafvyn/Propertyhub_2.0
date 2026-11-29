@@ -5,6 +5,8 @@ import { writeSecurityResult } from "./lib/security-result.mjs";
 const outputDir = process.env.SECURITY_RESULTS_DIR || "security-results";
 
 const SECURITY_TESTS = [
+  "scripts/security/trufflehog.test.mjs",
+  "scripts/security/cloudflare-audit.test.mjs",
   "src/lib/security/api-authorization.test.ts",
   "src/lib/platform-access.test.ts",
   "src/lib/security/rls-policy-audit.test.ts",

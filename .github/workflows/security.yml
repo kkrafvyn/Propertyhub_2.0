@@ -107,6 +107,54 @@ jobs:
           path: security-results/secrets.json
           retention-days: 1
 
+  security-trufflehog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Install pinned TruffleHog
+        run: node scripts/security/install-trufflehog.mjs
+      - name: Scan history and current source without credential verification
+        run: node scripts/security/run-trufflehog.mjs --strict
+      - name: Upload redacted scan evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-trufflehog
+          path: security-results/trufflehog.json
+          retention-days: 1
+
+  security-cloudflare:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Audit public edge and Cloudflare configuration
+        run: node scripts/security/run-cloudflare-audit.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      - name: Upload read-only audit evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-cloudflare
+          path: security-results/cloudflare.json
+          retention-days: 1
+
   security-actions-audit:
     runs-on: ubuntu-latest
     steps:
@@ -243,6 +291,8 @@ jobs:
       - security-sast
       - security-sca
       - security-secrets
+      - security-trufflehog
+      - security-cloudflare
       - security-actions-audit
       - security-unit
       - security-container

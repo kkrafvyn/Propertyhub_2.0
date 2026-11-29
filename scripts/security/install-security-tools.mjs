@@ -4,6 +4,7 @@ import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { installTrufflehog } from './lib/trufflehog-tool.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = path.join(ROOT, ".cache", "security-tools");
@@ -144,6 +145,7 @@ async function main() {
   mkdirSync(CACHE, { recursive: true });
   console.log("\nBaytMiftah local security tools\n");
   await ensureGitleaks();
+  await installTrufflehog();
   await ensureTrivy();
   ensureSemgrepViaPip();
   printUsage();

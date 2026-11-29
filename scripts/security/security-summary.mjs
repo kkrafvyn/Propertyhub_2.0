@@ -12,6 +12,8 @@ const LABELS = {
   "sast-codeql": "SAST (CodeQL)",
   sca: "SCA",
   secrets: "Secrets",
+  trufflehog: "Secrets (TruffleHog)",
+  cloudflare: "Cloudflare Configuration",
   "actions-audit": "Actions Security",
   "security-unit": "API Authorization",
   "tenant-isolation": "Tenant Isolation",

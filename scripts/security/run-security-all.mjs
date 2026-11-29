@@ -6,6 +6,8 @@ const steps = [
   ["security:sca", "SCA"],
   ["security:unit", "Security unit tests"],
   ["security:secrets:strict", "Secrets scan"],
+  ["security:trufflehog:strict", "TruffleHog secrets scan"],
+  ["security:cloudflare:strict", "Cloudflare configuration audit"],
   ["security:sast:strict", "SAST"],
   ["security:container:strict", "Filesystem scan"],
 ];
