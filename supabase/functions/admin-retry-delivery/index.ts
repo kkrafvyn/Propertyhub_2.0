@@ -1,7 +1,7 @@
 import { createAdminClient,requireAuthenticatedUser } from '../_shared/supabase.ts';
 import { getCorsHeaders,HttpError,jsonResponse,safeErrorMessage } from '../_shared/http.ts';
 import { resolveWhatsAppCredentialsForOrg,sendWhatsAppTextMessage } from '../_shared/whatsapp-cloud.ts';
-import { sendSms } from '../_shared/arkesel.ts';
+import { sendSms, isSmsConfigured } from '../_shared/sms-provider.ts';
 import { enforceRateLimit,rateLimitKey } from '../_shared/rate-limit.ts';
 import { isPlatformFeatureEnabled,PLATFORM_FEATURE_KEYS } from '../_shared/platform-feature-flags.ts';
 Deno.serve(async req=>{
@@ -26,7 +26,7 @@ Deno.serve(async req=>{
   if(preferencesError||!preferences||preferences.notification_frequency!=='immediate'||preferences.quiet_hours_enabled||!(attempt.channel==='sms'?preferences.sms_enabled:preferences.whatsapp_enabled))throw new HttpError(409,'Recipient preferences do not currently permit an immediate retry');
   const credentials=attempt.channel==='whatsapp'?await resolveWhatsAppCredentialsForOrg(admin,attempt.organization_id):null;
   if(attempt.channel==='whatsapp'&&(!(await isPlatformFeatureEnabled(admin,PLATFORM_FEATURE_KEYS.whatsapp))||!credentials?.accessToken||!credentials.phoneNumberId))throw new HttpError(503,'WhatsApp is not enabled and configured for this organization');
-  if(attempt.channel==='sms'&&!Deno.env.get('ARKESEL_API_KEY'))throw new HttpError(503,'SMS gateway is not configured');
+  if(attempt.channel==='sms'&&(!isSmsConfigured()||Deno.env.get('SASUSYNC_SANDBOX')==='true'))throw new HttpError(503,'Live SMS gateway is not configured');
   const {data:claimed,error:claimError}=await userClient.rpc('admin_claim_delivery_retry',{p_attempt:attemptId,p_reason:reason});
   if(claimError)throw new HttpError(409,'Retry already started, a newer delivery exists, or the reason is invalid');
   retryId=claimed;

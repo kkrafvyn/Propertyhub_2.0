@@ -18,7 +18,7 @@ vi.mock('./supabase', () => ({
   },
 }));
 
-describe('Arkesel Ghana SMS Gateway Client Service', () => {
+describe('SMS Gateway Client Service', () => {
   beforeEach(() => {
     invokeMock.mockReset();
   });
@@ -38,6 +38,14 @@ describe('Arkesel Ghana SMS Gateway Client Service', () => {
   });
 
   describe('sendEstateSms', () => {
+    it.each([
+      { success: false, reference: 'sandbox-task', simulated: true },
+      { success: false, reference: '' },
+      { success: true },
+    ])('rejects unconfirmed or simulated sends: %j', async data => {
+      invokeMock.mockResolvedValue({data, error: null});
+      await expect(sendEstateSms({to: '0244123456', message: 'Test', organizationId: 'org'})).rejects.toThrow();
+    });
     it('dispatches transactional SMS and returns reference', async () => {
       invokeMock.mockResolvedValue({
         data: {
@@ -110,7 +118,8 @@ describe('Arkesel Ghana SMS Gateway Client Service', () => {
         error: null,
       });
 
-      const otpRes = await sendVerificationOtp('0244123456', 'gate access');
+      const otpRes = await sendVerificationOtp('0244123456', 'org_test_fixture', 'gate access');
+      expect(invokeMock).toHaveBeenCalledWith('send-sms', expect.objectContaining({body: expect.objectContaining({organizationId: 'org_test_fixture'})}));
       expect(otpRes.success).toBe(true);
       expect(otpRes.reference).toBe('otp_ref_1');
     });
@@ -121,8 +130,16 @@ describe('Arkesel Ghana SMS Gateway Client Service', () => {
         error: null,
       });
 
-      const verifyRes = await verifyVerificationOtp('0244123456', '123456');
+      const verifyRes = await verifyVerificationOtp('0244123456', '123456', 'org_test_fixture');
       expect(verifyRes.valid).toBe(true);
+    });
+
+    it('requires organization scope and rejects malformed verification responses', async () => {
+      await expect(sendVerificationOtp('0244123456', '')).rejects.toThrow('organization');
+      await expect(verifyVerificationOtp('0244123456', '123456', '')).rejects.toThrow('organization');
+      expect(invokeMock).not.toHaveBeenCalled();
+      invokeMock.mockResolvedValue({data: {}, error: null});
+      await expect(verifyVerificationOtp('0244123456', '123456', 'org')).rejects.toThrow('unavailable');
     });
   });
 });

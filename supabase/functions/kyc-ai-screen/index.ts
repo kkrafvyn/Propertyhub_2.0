@@ -5,7 +5,10 @@ import {
   resolveAiProvider,
   visionChatCompletion,
 } from "../_shared/llm-provider.ts";
-import { createAdminClient, requireAuthenticatedUser } from "../_shared/supabase.ts";
+import {
+  createAdminClient,
+  requireAuthenticatedUser,
+} from "../_shared/supabase.ts";
 
 type KycRecommendation = "approve" | "review" | "reject";
 
@@ -51,7 +54,10 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-async function isPlatformStaff(admin: ReturnType<typeof createAdminClient>, userId: string) {
+async function isPlatformStaff(
+  admin: ReturnType<typeof createAdminClient>,
+  userId: string,
+) {
   const { data } = await admin
     .from("users")
     .select("is_platform_admin, is_platform_manager")
@@ -134,11 +140,15 @@ function mergeVisionScreening(
   source: AiSource,
 ): ScreeningResult {
   const flags = Array.isArray(visionPayload.flags)
-    ? visionPayload.flags.filter((flag): flag is string => typeof flag === "string")
+    ? visionPayload.flags.filter(
+        (flag): flag is string => typeof flag === "string",
+      )
     : [];
 
   const extractedName =
-    typeof visionPayload.extracted_full_name === "string" ? visionPayload.extracted_full_name : "";
+    typeof visionPayload.extracted_full_name === "string"
+      ? visionPayload.extracted_full_name
+      : "";
   const extractedNumber =
     typeof visionPayload.extracted_document_number === "string"
       ? visionPayload.extracted_document_number
@@ -152,13 +162,22 @@ function mergeVisionScreening(
   if (submission.full_name && extractedName) {
     const submitted = normalizeName(submission.full_name);
     const extracted = normalizeName(extractedName);
-    if (submitted && extracted && submitted !== extracted && !submitted.includes(extracted) && !extracted.includes(submitted)) {
+    if (
+      submitted &&
+      extracted &&
+      submitted !== extracted &&
+      !submitted.includes(extracted) &&
+      !extracted.includes(submitted)
+    ) {
       flags.push("name_mismatch");
     }
   }
 
   if (submission.document_number && extractedNumber) {
-    if (normalizeText(submission.document_number) !== normalizeText(extractedNumber)) {
+    if (
+      normalizeText(submission.document_number) !==
+      normalizeText(extractedNumber)
+    ) {
       flags.push("document_number_mismatch");
     }
   }
@@ -171,7 +190,8 @@ function mergeVisionScreening(
 
   if (uniqueFlags.includes("document_unreadable")) score = Math.min(score, 25);
   if (uniqueFlags.includes("name_mismatch")) score = Math.min(score, 45);
-  if (uniqueFlags.includes("document_number_mismatch")) score = Math.min(score, 50);
+  if (uniqueFlags.includes("document_number_mismatch"))
+    score = Math.min(score, 50);
   if (uniqueFlags.includes("document_expired")) score = Math.min(score, 20);
 
   let recommendation: KycRecommendation = "review";
@@ -182,7 +202,10 @@ function mergeVisionScreening(
     recommendation = visionPayload.recommendation as KycRecommendation;
   }
 
-  if (uniqueFlags.includes("document_unreadable") || uniqueFlags.includes("document_expired")) {
+  if (
+    uniqueFlags.includes("document_unreadable") ||
+    uniqueFlags.includes("document_expired")
+  ) {
     recommendation = "reject";
   } else if (score >= 88 && uniqueFlags.length === 0) {
     recommendation = "approve";
@@ -228,7 +251,7 @@ async function screenWithVision(
   imageBase64: string,
   mimeType: string,
 ): Promise<ScreeningResult | null> {
-  const provider = resolveAiProvider();
+  let provider = resolveAiProvider();
   if (!provider) return null;
 
   const prompt = `You are a KYC document pre-screening assistant for a Ghana property marketplace.
@@ -260,6 +283,9 @@ Rules:
 - Do not claim legal verification; this is advisory pre-screening only.`;
 
   const raw = await visionChatCompletion({
+    onProvider: (answeredBy) => {
+      provider = answeredBy;
+    },
     responseFormat: "json_object",
     temperature: 0.1,
     messages: [
@@ -354,16 +380,24 @@ Deno.serve(async (req) => {
       if (downloadError || !file) {
         screening = {
           ...ruleBasedScreen(submission),
-          ai_flags: [...ruleBasedScreen(submission).ai_flags, "document_download_failed"],
+          ai_flags: [
+            ...ruleBasedScreen(submission).ai_flags,
+            "document_download_failed",
+          ],
           ai_recommendation: "review",
-          ai_summary: "Could not read the uploaded document for AI analysis. Manual review required.",
+          ai_summary:
+            "Could not read the uploaded document for AI analysis. Manual review required.",
         };
       } else if (!isImageMime(mimeType)) {
         screening = {
           ...ruleBasedScreen(submission),
-          ai_flags: [...ruleBasedScreen(submission).ai_flags, "pdf_requires_manual_review"],
+          ai_flags: [
+            ...ruleBasedScreen(submission).ai_flags,
+            "pdf_requires_manual_review",
+          ],
           ai_recommendation: "review",
-          ai_summary: "PDF uploaded — automated image analysis skipped. A reviewer will inspect the file manually.",
+          ai_summary:
+            "PDF uploaded — automated image analysis skipped. A reviewer will inspect the file manually.",
           ai_screening_status: "skipped",
         };
       } else {
@@ -379,9 +413,13 @@ Deno.serve(async (req) => {
           console.warn("Vision screening failed, using rules:", error);
           screening = {
             ...ruleBasedScreen(submission),
-            ai_flags: [...ruleBasedScreen(submission).ai_flags, "vision_provider_error"],
+            ai_flags: [
+              ...ruleBasedScreen(submission).ai_flags,
+              "vision_provider_error",
+            ],
             ai_recommendation: "review",
-            ai_summary: "AI vision provider unavailable. Rule-based checks applied; manual review required.",
+            ai_summary:
+              "AI vision provider unavailable. Rule-based checks applied; manual review required.",
           };
         }
       }

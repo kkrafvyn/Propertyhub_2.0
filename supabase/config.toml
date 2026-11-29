@@ -30,3 +30,7 @@ verify_jwt = true
 
 [functions.admin-account-recovery]
 verify_jwt = true
+
+# Auth invokes this hook with Standard Webhooks signatures, not a user JWT.
+[functions.send-sms-hook]
+verify_jwt = false

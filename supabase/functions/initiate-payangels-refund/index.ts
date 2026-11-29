@@ -7,24 +7,7 @@ import { createPayangelsRefund } from "../_shared/payangels.ts";
 import { requireOrgWorkspacePermission } from "../_shared/workspace-role-permissions.ts";
 import { createAdminClient, requireAuthenticatedUser } from "../_shared/supabase.ts";
 
-function parseRefundAmountToMinorUnits(amount: unknown) {
-  if (amount === undefined || amount === null || amount === "") {
-    return null;
-  }
-
-  if (typeof amount === "number" && Number.isFinite(amount) && amount > 0) {
-    return Math.round(amount * 100);
-  }
-
-  if (typeof amount === "string") {
-    const normalized = Number.parseFloat(amount);
-    if (Number.isFinite(normalized) && normalized > 0) {
-      return Math.round(normalized * 100);
-    }
-  }
-
-  throw new HttpError(400, "amount must be greater than zero when provided");
-}
+import { parseRefundAmountToMinorUnits } from "../_shared/refund-amount.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {

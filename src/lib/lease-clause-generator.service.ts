@@ -36,13 +36,14 @@ export type GeneratedLeaseSchedule = {
 
 export function generateLeaseSchedule(input: LeaseScheduleInput): GeneratedLeaseSchedule {
   const snapshot = buildPropertyComplianceSnapshot(input.property, input.org as any);
-  const { context, jurisdictionId, subdivisionLabel, governingLaw, leaseHighlights, paymentLabel } = snapshot;
+  const { context, jurisdictionId, subdivisionLabel, governingLaw, leaseHighlights } = snapshot;
   const subdivisionCode =
     input.property.subdivision_code?.trim().toUpperCase() ||
     snapshot.subdivisionCode;
   const addendum = getSubdivisionClauseAddendum(jurisdictionId, subdivisionCode);
   const lease = context.pack.leaseRules;
   const currency = input.currency || context.currency;
+  const paymentRail = `PayAngels (${currency})`;
   const warnings: string[] = [];
 
   if (lease.rentControlApplies) {
@@ -82,7 +83,7 @@ export function generateLeaseSchedule(input: LeaseScheduleInput): GeneratedLease
     "",
     `**Jurisdiction:** ${context.pack.label}${subdivisionLabel ? ` · ${subdivisionLabel}` : ""}`,
     `**Governing law:** ${governingLaw}`,
-    `**Payments:** ${paymentLabel}`,
+    `**Payments:** ${paymentRail}`,
     "",
     "## Parties",
     `- **Landlord:** ${input.landlordName || "[Landlord full name]"}`,
@@ -145,7 +146,7 @@ export function generateLeaseSchedule(input: LeaseScheduleInput): GeneratedLease
     jurisdictionLabel: context.pack.label,
     subdivisionLabel,
     governingLaw,
-    paymentRail: paymentLabel,
+    paymentRail,
     warnings,
     addendumTitle: addendum?.title,
     addendumClauses: addendum?.clauses || [],

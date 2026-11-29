@@ -1,6 +1,7 @@
 import { getCorsHeaders, HttpError, jsonResponse, safeErrorMessage } from "../_shared/http.ts";
 import { enforceRateLimit, rateLimitKey } from "../_shared/rate-limit.ts";
-import { sendSms, sendOtp, verifyOtp } from "../_shared/arkesel.ts";
+import { sendSms, sendOtp, verifyOtp } from "../_shared/sms-provider.ts";
+import { normaliseSasuSyncPhone } from "../_shared/sasusync.ts";
 import {
   requireEstateMessagingMembership,
   requireVisitorPassInOrg,
@@ -42,6 +43,8 @@ Deno.serve(async (req) => {
       organizationId: rawOrganizationId,
     } = body;
 
+    if (!["send_sms", "send_otp", "verify_otp"].includes(action)) throw new HttpError(400, "Unsupported SMS action");
+
     const organizationId =
       typeof rawOrganizationId === "string" ? rawOrganizationId.trim() : "";
 
@@ -68,7 +71,7 @@ Deno.serve(async (req) => {
         .select("phone")
         .eq("id", user.id)
         .maybeSingle();
-      if (phoneError || !accountPhone?.phone || String(accountPhone.phone).replace(/\D/g, "") !== to.replace(/\D/g, "")) {
+      if (phoneError || !accountPhone?.phone || normaliseSasuSyncPhone(String(accountPhone.phone)) !== normaliseSasuSyncPhone(to)) {
         throw new HttpError(403, "OTP can only be sent to the phone number registered to your account");
       }
 
@@ -89,6 +92,13 @@ Deno.serve(async (req) => {
       });
       if (!to || !code) {
         throw new HttpError(400, "Phone and code are required to verify OTP");
+      }
+
+      if (!organizationId) throw new HttpError(400, "organizationId is required for OTP");
+      await requireEstateMessagingMembership(admin, user.id, organizationId);
+      const { data: accountPhone, error: phoneError } = await admin.from("users").select("phone").eq("id", user.id).maybeSingle();
+      if (phoneError || !accountPhone?.phone || normaliseSasuSyncPhone(accountPhone.phone) !== normaliseSasuSyncPhone(String(to))) {
+        throw new HttpError(403, "Only your registered phone number can be verified");
       }
 
       const result = await verifyOtp({ to: String(to), code: String(code) });
@@ -151,7 +161,7 @@ Deno.serve(async (req) => {
       await admin
         .from("estate_visitor_passes")
         .update({
-          sms_sent: true,
+          sms_sent: result.sent && !result.simulated,
           sms_reference: result.reference,
         })
         .eq("id", String(passId));
@@ -160,11 +170,12 @@ Deno.serve(async (req) => {
     return jsonResponse(
       200,
       {
-        success: true,
+        success: result.sent && !result.simulated,
         action: "send_sms",
         reference: result.reference,
         recipients: result.recipients,
         status: result.status,
+        simulated: result.simulated === true,
       },
       req,
     );

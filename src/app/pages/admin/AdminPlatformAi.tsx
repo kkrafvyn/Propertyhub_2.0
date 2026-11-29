@@ -127,8 +127,8 @@ function AiControls() {
     <Card className="space-y-4 p-5">
       <h2 className="text-lg font-semibold">Organization agent controls</h2>
       <p className="text-sm text-muted-foreground">
-        Manage the controls read by integrated agents. Budget enforcement
-        depends on each agent using these controls.
+        Daily limits and pause controls are checked before organization AI requests run.
+        Use Assistant, ImportAgent or ExecutiveAgent to control the integrated agents. Limits reset at midnight UTC.
       </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">

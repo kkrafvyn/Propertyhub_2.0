@@ -3,6 +3,7 @@ import { enforceRateLimit, rateLimitKey } from "../_shared/rate-limit.ts";
 import { requireAuthenticatedUser } from "../_shared/supabase.ts";
 import {
   type AiSource,
+  type AiProvider,
   chatCompletion,
   resolveAiProvider,
 } from "../_shared/llm-provider.ts";
@@ -36,10 +37,20 @@ function parseSearchQueryLocally(query: string) {
   if (/(apartment|flat|condo)/i.test(query)) filters.propertyType = "apartment";
   if (/(house|home|villa|duplex)/i.test(query)) filters.propertyType = "house";
   if (/(office|workspace)/i.test(query)) filters.propertyType = "office";
-  if (/(commercial|shop|retail)/i.test(query)) filters.propertyType = "commercial";
+  if (/(commercial|shop|retail)/i.test(query))
+    filters.propertyType = "commercial";
   if (/(land|plot)/i.test(query)) filters.propertyType = "land";
 
-  const locations = ["legon", "osu", "cantonments", "accra", "kumasi", "tema", "east legon", "airport"];
+  const locations = [
+    "legon",
+    "osu",
+    "cantonments",
+    "accra",
+    "kumasi",
+    "tema",
+    "east legon",
+    "airport",
+  ];
   for (const loc of locations) {
     if (lower.includes(loc)) filters.location = loc;
   }
@@ -47,8 +58,12 @@ function parseSearchQueryLocally(query: string) {
   return filters;
 }
 
-async function parseWithLlm(query: string) {
+async function parseWithLlm(
+  query: string,
+  onProvider: (provider: AiProvider) => void,
+) {
   const content = await chatCompletion({
+    onProvider,
     temperature: 0,
     responseFormat: "json_object",
     messages: [
@@ -90,7 +105,8 @@ Deno.serve(async (req) => {
     });
 
     const body = await req.json().catch(() => null);
-    const query = typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
+    const query =
+      typeof body?.query === "string" ? body.query.trim().slice(0, 500) : "";
 
     if (!query) {
       throw new HttpError(400, "query is required");
@@ -98,10 +114,12 @@ Deno.serve(async (req) => {
 
     let filters: Record<string, unknown> | null = null;
     let source: AiSource = "local";
-    const activeProvider = resolveAiProvider();
+    let activeProvider = resolveAiProvider();
 
     try {
-      filters = await parseWithLlm(query);
+      filters = await parseWithLlm(query, (provider) => {
+        activeProvider = provider;
+      });
       if (filters && activeProvider) source = activeProvider;
     } catch (error) {
       console.warn("LLM parse failed, falling back to local parser:", error);
@@ -111,7 +129,11 @@ Deno.serve(async (req) => {
       filters = parseSearchQueryLocally(query);
     }
 
-    return jsonResponse(200, { filters, source, provider: activeProvider }, req);
+    return jsonResponse(
+      200,
+      { filters, source, provider: activeProvider },
+      req,
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return jsonResponse(error.status, { error: error.message }, req);

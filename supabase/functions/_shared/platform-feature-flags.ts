@@ -17,13 +17,17 @@ export function coerceSettingBoolean(value: unknown, fallback = true): boolean {
 }
 
 export async function isPlatformFeatureEnabled(
-  admin: { from: (table: string) => { select: (cols: string) => { eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: { value?: unknown } | null }> } } } },
+  admin: { from: (table: string) => { select: (cols: string) => { eq: (col: string, val: string) => { maybeSingle: () => PromiseLike<{ data: unknown; error?: unknown }> } } } },
   key: string,
 ): Promise<boolean> {
-  const { data } = await admin
+  try {
+  const { data, error } = await admin
     .from("platform_settings")
     .select("value")
     .eq("key", key)
     .maybeSingle();
-  return coerceSettingBoolean(data?.value, true);
+  if (error) return false;
+  const value = data && typeof data === "object" && "value" in data ? data.value : undefined;
+  return coerceSettingBoolean(value, true);
+  } catch { return false; }
 }

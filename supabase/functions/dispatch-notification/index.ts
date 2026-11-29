@@ -1,10 +1,11 @@
-import { createClient } from "supabase";
+import { createClient, type SupabaseClient } from "supabase";
 import webpush from "web-push";
 import { sendBrandedTransactionalEmail } from "../_shared/resend-mail.ts";
 import { writeServerAuditLog } from "../_shared/audit-log.ts";
 import { getCorsHeaders } from "../_shared/http.ts";
 import { enforceRateLimit, rateLimitKey } from "../_shared/rate-limit.ts";
-import { getTwilioSmsFrom, getTwilioWhatsAppFrom } from "../_shared/twilio.ts";
+import { getTwilioWhatsAppFrom } from "../_shared/twilio.ts";
+import { sendSms } from "../_shared/sms-provider.ts";
 
 type NotificationChannel = "email" | "sms" | "push" | "in_app" | "whatsapp";
 
@@ -118,7 +119,7 @@ function parseSubscriptionKey(raw: string | null) {
 }
 
 async function sendPushNotifications(params: {
-  adminClient: ReturnType<typeof createClient>;
+  adminClient: SupabaseClient;
   userId: string;
   subject: string;
   content: string;
@@ -403,9 +404,7 @@ Deno.serve(async (req) => {
   const subject = notification.subject || "BaytMiftah notification";
   const content = notification.content || "You have a new update in BaytMiftah.";
 
-  let deliveryResult:
-    | { success: boolean; error?: string }
-    | { success: boolean };
+  let deliveryResult: { success: boolean; error?: string; messageId?: string };
 
   switch (channel) {
     case "email":
@@ -422,19 +421,17 @@ Deno.serve(async (req) => {
       });
       break;
     case "sms": {
-      const from = getTwilioSmsFrom();
-      if (!recipient.phone || !from) {
+      if (!recipient.phone) {
         deliveryResult = {
           success: false,
-          error: "SMS recipient or sender number is missing",
+          error: "SMS recipient number is missing",
         };
         break;
       }
-      deliveryResult = await sendTwilioMessage({
-        to: normalizePhoneNumber(recipient.phone),
-        from: normalizePhoneNumber(from),
-        body: content,
-      });
+      try {
+        const result = await sendSms({to: recipient.phone, message: content});
+        deliveryResult = {success: result.sent && !result.simulated, messageId: result.reference, ...(result.simulated ? {error: "SMS sandbox does not deliver messages"} : {})};
+      } catch { deliveryResult = {success: false, error: "SMS provider could not confirm acceptance"}; }
       break;
     }
     case "whatsapp": {

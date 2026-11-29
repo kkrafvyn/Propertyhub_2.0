@@ -1,9 +1,14 @@
+import { sendSms as sendProviderSms } from "../_shared/sms-provider.ts";
 import { sendBrandedTransactionalEmail } from "../_shared/resend-mail.ts";
 import { corsHeaders, HttpError, jsonResponse } from "../_shared/http.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { resolveWhatsAppCredentialsForOrg, sendWhatsAppTextMessage } from "../_shared/whatsapp-cloud.ts";
 
 type NotificationChannel = "in_app" | "email" | "sms" | "whatsapp";
+
+function relatedOne<T>(value: T | T[] | null | undefined): T | null {
+  return Array.isArray(value) ? value[0] ?? null : value ?? null;
+}
 
 function getAuthorizedAutomationKey(req: Request) {
   const apiKey = req.headers.get("apikey");
@@ -86,31 +91,10 @@ function matchesSavedAlert(alert: any, listing: any) {
 }
 
 async function sendSms(params: { to: string; body: string }) {
-  const accountSid = Deno.env.get("TWILIO_ACCOUNT_SID");
-  const authToken = Deno.env.get("TWILIO_AUTH_TOKEN");
-  const fromNumber = Deno.env.get("TWILIO_PHONE_NUMBER");
-
-  if (!accountSid || !authToken || !fromNumber || !params.to) return false;
-
-  const encoded = new URLSearchParams({
-    To: params.to,
-    From: fromNumber,
-    Body: params.body,
-  });
-
-  const response = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: encoded.toString(),
-    }
-  );
-
-  return response.ok;
+  try {
+    const result = await sendProviderSms({to: params.to, message: params.body});
+    return result.sent && !result.simulated;
+  } catch { return false; }
 }
 
 async function sendWhatsApp(
@@ -417,6 +401,7 @@ async function withAutomationRun<T>(
     | "stale_pipeline"
     | "viewing_reminders"
     | "rent_reminders"
+    | "lease_esign_reminders"
     | "market_analytics_snapshot",
   executor: () => Promise<T>
 ) {
@@ -572,12 +557,15 @@ async function runFollowUpReminders(admin: ReturnType<typeof createAdminClient>)
       .eq("id", recipientId)
       .maybeSingle();
 
+    const lead = relatedOne(dealCase.user);
+    const listing = relatedOne(dealCase.listing);
+    const property = relatedOne(listing?.property);
     await notifyUser(admin, {
       userId: recipientId,
       subject: "Lead follow-up is due",
       content: `${
-        dealCase.user?.full_name || dealCase.user?.email || "A lead"
-      } needs a follow-up for ${dealCase.listing?.property?.address || "their property request"}.`,
+        lead?.full_name || lead?.email || "A lead"
+      } needs a follow-up for ${property?.address || "their property request"}.`,
       notificationType: "lead_follow_up_due",
       actionUrl: organization?.slug ? `/workspace/${organization.slug}/leads` : "/workspace",
       email: recipient?.email || null,
@@ -635,11 +623,12 @@ async function runStalePipelineNudges(admin: ReturnType<typeof createAdminClient
     const recipientId = dealCase.assigned_to || organization?.owner_id;
     if (!recipientId) continue;
 
+    const lead = relatedOne(dealCase.user);
     await notifyUser(admin, {
       userId: recipientId,
       subject: "Stale pipeline nudge",
       content: `${
-        dealCase.user?.full_name || dealCase.user?.email || "A lead"
+        lead?.full_name || lead?.email || "A lead"
       } has been idle in ${dealCase.pipeline_stage.replace(/_/g, " ")} for more than 3 days.`,
       notificationType: "stale_pipeline_case",
       actionUrl: organization?.slug ? `/workspace/${organization.slug}/leads` : "/workspace",
@@ -778,7 +767,7 @@ async function runMarketAnalyticsSnapshots(admin: ReturnType<typeof createAdminC
     const bucket = grouped.get(key) || {
       city,
       region,
-      prices: [],
+      prices: [] as number[],
       total: 0,
       recent: 0,
       listingType: listing.listing_type || null,

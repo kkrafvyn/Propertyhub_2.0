@@ -627,7 +627,7 @@ export function KycVerificationPanel() {
                   step === s.num
                     ? "bg-white text-primary"
                     : step > s.num
-                    ? "bg-primary text-white"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground"
                 }`}
               >

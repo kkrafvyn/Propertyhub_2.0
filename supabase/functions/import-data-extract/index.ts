@@ -1,8 +1,15 @@
 import { corsHeaders, HttpError, jsonResponse } from "../_shared/http.ts";
-import { chatCompletion, isLlmConfigured, resolveAiProvider } from "../_shared/llm-provider.ts";
+import {
+  chatCompletion,
+  isLlmConfigured,
+  resolveAiProvider,
+} from "../_shared/llm-provider.ts";
 import { requireOrgMembership } from "../_shared/org-auth.ts";
-import { reserveAiAction } from '../_shared/ai-budget.ts';
-import { createAdminClient, requireAuthenticatedUser } from "../_shared/supabase.ts";
+import { reserveAiAction } from "../_shared/ai-budget.ts";
+import {
+  createAdminClient,
+  requireAuthenticatedUser,
+} from "../_shared/supabase.ts";
 
 const IMPORT_TYPES = [
   "estates_units",
@@ -16,9 +23,29 @@ type ImportType = (typeof IMPORT_TYPES)[number];
 
 const SCHEMA: Record<ImportType, string[]> = {
   estates_units: ["estate_name", "unit_identifier", "block", "floor"],
-  occupancies: ["estate_name", "unit_identifier", "user_email", "role", "start_date"],
-  opening_charges: ["estate_name", "unit_identifier", "amount", "due_date", "charge_type", "description"],
-  payments: ["estate_name", "unit_identifier", "charge_id", "amount", "method", "reference"],
+  occupancies: [
+    "estate_name",
+    "unit_identifier",
+    "user_email",
+    "role",
+    "start_date",
+  ],
+  opening_charges: [
+    "estate_name",
+    "unit_identifier",
+    "amount",
+    "due_date",
+    "charge_type",
+    "description",
+  ],
+  payments: [
+    "estate_name",
+    "unit_identifier",
+    "charge_id",
+    "amount",
+    "method",
+    "reference",
+  ],
   bank_feed: ["date", "description", "amount", "type", "reference"],
 };
 
@@ -26,7 +53,10 @@ function isImportType(value: string): value is ImportType {
   return (IMPORT_TYPES as readonly string[]).includes(value);
 }
 
-function matrixFromAiRows(headers: string[], rows: Record<string, unknown>[]): string[][] {
+function matrixFromAiRows(
+  headers: string[],
+  rows: Record<string, unknown>[],
+): string[][] {
   const matrix: string[][] = [headers];
   for (const row of rows) {
     matrix.push(headers.map((h) => String(row[h] ?? "").trim()));
@@ -47,11 +77,23 @@ Deno.serve(async (req) => {
     const { user, userClient } = await requireAuthenticatedUser(authHeader);
     const body = await req.json().catch(() => null);
 
-    const organizationId = typeof body?.organizationId === "string" ? body.organizationId.trim() : "";
-    const importTypeRaw = typeof body?.importType === "string" ? body.importType.trim() : "";
-    const extractedText = typeof body?.extractedText === "string" ? body.extractedText.slice(0, 120_000) : "";
-    const matrixSample = Array.isArray(body?.matrixSample) ? body.matrixSample : null;
-    const fileName = typeof body?.fileName === "string" ? body.fileName.slice(0, 255) : "import";
+    const organizationId =
+      typeof body?.organizationId === "string"
+        ? body.organizationId.trim()
+        : "";
+    const importTypeRaw =
+      typeof body?.importType === "string" ? body.importType.trim() : "";
+    const extractedText =
+      typeof body?.extractedText === "string"
+        ? body.extractedText.slice(0, 120_000)
+        : "";
+    const matrixSample = Array.isArray(body?.matrixSample)
+      ? body.matrixSample
+      : null;
+    const fileName =
+      typeof body?.fileName === "string"
+        ? body.fileName.slice(0, 255)
+        : "import";
 
     if (!organizationId || !isImportType(importTypeRaw)) {
       throw new HttpError(400, "organizationId and importType are required");
@@ -74,7 +116,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    await reserveAiAction(userClient,organizationId,'ImportAgent','import_data');
+    await reserveAiAction(
+      userClient,
+      organizationId,
+      "ImportAgent",
+      "import_data",
+    );
     const headers = SCHEMA[importTypeRaw];
     const sampleText = matrixSample
       ? JSON.stringify(matrixSample).slice(0, 8_000)
@@ -96,14 +143,21 @@ Rules:
 Document content:
 ${sampleText}`;
 
+    let answeredBy = resolveAiProvider();
     const raw = await chatCompletion({
+      onProvider: (provider) => {
+        answeredBy = provider;
+      },
       temperature: 0,
       responseFormat: "json_object",
       messages: [{ role: "user", content: prompt }],
     });
 
     if (!raw) {
-      return jsonResponse(200, { skipped: true, reason: "AI provider returned no content." });
+      return jsonResponse(200, {
+        skipped: true,
+        reason: "AI provider returned no content.",
+      });
     }
 
     const parsed = JSON.parse(raw) as {
@@ -114,9 +168,10 @@ ${sampleText}`;
 
     const rows = Array.isArray(parsed.rows) ? parsed.rows : [];
     const matrix = matrixFromAiRows(headers, rows);
-    const confidence = typeof parsed.confidence === "number"
-      ? Math.max(0, Math.min(1, parsed.confidence))
-      : 0.65;
+    const confidence =
+      typeof parsed.confidence === "number"
+        ? Math.max(0, Math.min(1, parsed.confidence))
+        : 0.65;
     const warnings = Array.isArray(parsed.warnings)
       ? parsed.warnings.filter((w) => typeof w === "string").slice(0, 10)
       : [];
@@ -127,7 +182,7 @@ ${sampleText}`;
       confidence,
       warnings,
       method: "ai_assisted",
-      provider: resolveAiProvider(),
+      provider: answeredBy,
     });
   } catch (error) {
     if (error instanceof HttpError) {

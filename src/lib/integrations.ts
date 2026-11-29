@@ -10,7 +10,8 @@ function envFlag(value: string | undefined) {
 
 function firstEnv(...keys: string[]) {
   for (const key of keys) {
-    const value = import.meta.env[key as keyof ImportMetaEnv] as string | undefined;
+    const value = import.meta.env[key as keyof ImportMetaEnv] as
+      string | undefined;
     if (envFlag(value)) return value!.trim();
   }
   return "";
@@ -25,9 +26,9 @@ export type IntegrationStatus = {
 export const clientIntegrations = {
   supabase: {
     get configured() {
-      return envFlag(import.meta.env.VITE_SUPABASE_URL) && !!firstEnv(
-        "VITE_SUPABASE_ANON_KEY",
-        "VITE_SUPABASE_PUBLISHABLE_KEY"
+      return (
+        envFlag(import.meta.env.VITE_SUPABASE_URL) &&
+        !!firstEnv("VITE_SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY")
       );
     },
     label: "Supabase",
@@ -43,9 +44,11 @@ export const clientIntegrations = {
       return firstEnv("VITE_PAYANGELS_CONFIGURED") === "true";
     },
     get checkoutReady() {
-      return clientIntegrations.supabase.configured &&
+      return (
+        clientIntegrations.supabase.configured &&
         clientIntegrations.payangels.clientConfigured &&
-        clientIntegrations.payangels.serverConfiguredHint;
+        clientIntegrations.payangels.serverConfiguredHint
+      );
     },
     get configured() {
       return clientIntegrations.payangels.checkoutReady;
@@ -100,17 +103,29 @@ export const clientIntegrations = {
     get available() {
       return clientIntegrations.supabase.configured;
     },
-    get provider(): "openai" | "qwen" | null {
+    get provider(): "openai" | "qwen" | "nvidia" | "gemini" | null {
       const value = firstEnv("VITE_AI_PROVIDER");
-      if (value === "openai" || value === "qwen") return value;
+      if (
+        value === "openai" ||
+        value === "qwen" ||
+        value === "nvidia" ||
+        value === "gemini"
+      )
+        return value;
       return null;
     },
     get label() {
+      if (this.provider === "gemini") return "BaytMiftah AI (Gemini)";
+      if (this.provider === "nvidia") return "BaytMiftah AI (NVIDIA)";
       if (this.provider === "qwen") return "BaytMiftah AI (Qwen)";
       if (this.provider === "openai") return "BaytMiftah AI (OpenAI)";
       return "BaytMiftah AI";
     },
     get hint() {
+      if (this.provider === "gemini")
+        return "Set AI_PROVIDER=gemini + GEMINI_API_KEY in Supabase secrets for smart mode";
+      if (this.provider === "nvidia")
+        return "Set AI_PROVIDER=nvidia + NVIDIA_API_KEY in Supabase secrets for smart mode";
       if (this.provider === "qwen") {
         return "Set AI_PROVIDER=qwen + QWEN_API_KEY in Supabase secrets for smart mode";
       }
@@ -126,13 +141,12 @@ export const clientIntegrations = {
     hint: "RESEND_API_KEY + NOTIFICATION_EMAIL_FROM in Supabase secrets",
   },
 
-
   blockchain: {
     get configured() {
       return !!firstEnv(
         "VITE_PROPERTY_TOKEN_ADDRESS",
         "VITE_PROPERTY_ESCROW_ADDRESS",
-        "VITE_VERIFICATION_REGISTRY_ADDRESS"
+        "VITE_VERIFICATION_REGISTRY_ADDRESS",
       );
     },
     label: "Blockchain",

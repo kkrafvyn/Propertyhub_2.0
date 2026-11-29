@@ -1,10 +1,14 @@
 import { getCorsHeaders, HttpError, jsonResponse } from "../_shared/http.ts";
 import { enforceRateLimit, rateLimitKey } from "../_shared/rate-limit.ts";
 import { requireOrgAiAccess } from "../_shared/org-auth.ts";
-import { reserveAiAction } from '../_shared/ai-budget.ts';
-import { createAdminClient, requireAuthenticatedUser } from "../_shared/supabase.ts";
+import { reserveAiAction } from "../_shared/ai-budget.ts";
+import {
+  createAdminClient,
+  requireAuthenticatedUser,
+} from "../_shared/supabase.ts";
 import {
   type AiSource,
+  type AiProvider,
   chatCompletion,
   isLlmConfigured,
   resolveAiProvider,
@@ -80,6 +84,7 @@ async function chatWithLlm(
   message: string,
   context?: string,
   history?: Array<{ role: string; content: string }>,
+  onProvider?: (provider: AiProvider) => void,
 ) {
   const systemPrompt =
     context === "workspace"
@@ -89,6 +94,7 @@ async function chatWithLlm(
         : "You are BaytMiftah AI, a helpful real estate assistant for property search, rentals, leases, short stays, and purchases in Ghana and West Africa. Be concise and trustworthy.";
 
   return chatCompletion({
+    onProvider,
     messages: [
       { role: "system", content: systemPrompt },
       ...(Array.isArray(history) ? history.slice(-6) : []),
@@ -121,17 +127,28 @@ Deno.serve(async (req) => {
     });
 
     const admin = createAdminClient();
-    if (!(await isPlatformFeatureEnabled(admin, PLATFORM_FEATURE_KEYS.aiAssistant))) {
+    if (
+      !(await isPlatformFeatureEnabled(
+        admin,
+        PLATFORM_FEATURE_KEYS.aiAssistant,
+      ))
+    ) {
       throw new HttpError(503, "AI assistant is disabled platform-wide.");
     }
 
     const body = await req.json().catch(() => null);
     const action = (body?.action as AssistantAction) || "chat";
-    const message = typeof body?.message === "string" ? body.message.trim().slice(0, 4000) : "";
-    const context = typeof body?.context === "string" ? body.context : undefined;
+    const message =
+      typeof body?.message === "string"
+        ? body.message.trim().slice(0, 4000)
+        : "";
+    const context =
+      typeof body?.context === "string" ? body.context : undefined;
     const history = Array.isArray(body?.history) ? body.history : [];
     const organizationId =
-      typeof body?.organizationId === "string" ? body.organizationId.trim() : "";
+      typeof body?.organizationId === "string"
+        ? body.organizationId.trim()
+        : "";
     const activeProvider = resolveAiProvider();
 
     if (!message && action === "chat") {
@@ -140,14 +157,20 @@ Deno.serve(async (req) => {
 
     if (requiresWorkspaceOrgScope(context, action)) {
       if (!organizationId) {
-        throw new HttpError(400, "organizationId is required for workspace AI actions");
+        throw new HttpError(
+          400,
+          "organizationId is required for workspace AI actions",
+        );
       }
 
       const admin = createAdminClient();
       await requireOrgAiAccess(admin, user.id, organizationId, action);
     } else if (action === "summarize_document") {
       if (!organizationId) {
-        throw new HttpError(400, "organizationId is required to summarize workspace documents");
+        throw new HttpError(
+          400,
+          "organizationId is required to summarize workspace documents",
+        );
       }
 
       const admin = createAdminClient();
@@ -158,16 +181,25 @@ Deno.serve(async (req) => {
     }
 
     if (organizationId) {
-      await requireOrgAiAccess(createAdminClient(), user.id, organizationId, action);
-      await reserveAiAction(userClient,organizationId,'Assistant',action);
+      await requireOrgAiAccess(
+        createAdminClient(),
+        user.id,
+        organizationId,
+        action,
+      );
+      await reserveAiAction(userClient, organizationId, "Assistant", action);
     }
+    let answeredBy = activeProvider;
+    const onProvider = (provider: AiProvider) => {
+      answeredBy = provider;
+    };
     let answer: string | null = null;
     let source: AiSource = "local";
 
     if (action === "chat") {
       try {
-        answer = await chatWithLlm(message, context, history);
-        if (answer && activeProvider) source = activeProvider;
+        answer = await chatWithLlm(message, context, history, onProvider);
+        if (answer && answeredBy) source = answeredBy;
       } catch (error) {
         console.warn("LLM chat failed, using local fallback:", error);
       }
@@ -177,12 +209,15 @@ Deno.serve(async (req) => {
       }
     } else if (action === "describe_listing") {
       const input = body?.listing;
-      const location = [input?.address, input?.city, input?.region].filter(Boolean).join(", ") || "Ghana";
+      const location =
+        [input?.address, input?.city, input?.region]
+          .filter(Boolean)
+          .join(", ") || "Ghana";
       const prompt = `Write a compelling 2-paragraph property listing description for a ${input?.category || "property"} in ${location}. Bedrooms: ${input?.bedrooms ?? "N/A"}. Price: ${input?.currency || "GHS"} ${input?.price ?? "on request"}.`;
 
       try {
-        answer = await chatWithLlm(prompt, "workspace");
-        if (answer && activeProvider) source = activeProvider;
+        answer = await chatWithLlm(prompt, "workspace", undefined, onProvider);
+        if (answer && answeredBy) source = answeredBy;
       } catch (error) {
         console.warn("LLM listing description failed:", error);
       }
@@ -198,8 +233,10 @@ Deno.serve(async (req) => {
         answer = await chatWithLlm(
           `Summarize this document in 3 bullet points:\n\nTitle: ${title}\n\n${content.slice(0, 4000)}`,
           context,
+          undefined,
+          onProvider,
         );
-        if (answer && activeProvider) source = activeProvider;
+        if (answer && answeredBy) source = answeredBy;
       } catch (error) {
         console.warn("LLM summarize failed:", error);
       }
@@ -215,12 +252,16 @@ Deno.serve(async (req) => {
 
     const responseMode = source === "local" ? "local_faq" : "llm";
 
-    return jsonResponse(200, {
-      answer,
-      source,
-      responseMode,
-      provider: isLlmConfigured() ? activeProvider : null,
-    }, req);
+    return jsonResponse(
+      200,
+      {
+        answer,
+        source,
+        responseMode,
+        provider: source === "local" ? null : source,
+      },
+      req,
+    );
   } catch (error) {
     if (error instanceof HttpError) {
       return jsonResponse(error.status, { error: error.message }, req);
