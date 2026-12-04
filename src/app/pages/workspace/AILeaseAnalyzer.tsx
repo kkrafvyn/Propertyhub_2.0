@@ -109,6 +109,12 @@ export function AILeaseAnalyzer() {
         if (requestSequence.current === sequence) setExtractionProgress(message);
       });
       if (requestSequence.current !== sequence) return;
+      if (ocrResult.ocrImages?.length) {
+        setExtractionError(
+          "This appears to be a scanned PDF. Attach it in the AI Assistant to run provider-assisted OCR on up to five scanned pages after confirming data sharing.",
+        );
+        return;
+      }
       setSourceDocument(ocrResult);
       setSourceUrl(URL.createObjectURL(file));
       setAgreementText(ocrResult.extractedText);
@@ -245,7 +251,7 @@ export function AILeaseAnalyzer() {
     >
       <OperationalQueryState phase={queryPhase}>
     <div className="space-y-6">
-      <p className="text-xs text-muted-foreground">PDF with selectable text, TXT or Markdown · Up to 10 MB, 100 PDF pages and 500,000 characters. Scanned pages need OCR before uploading. Files are processed on this device.</p>
+      <p className="text-xs text-muted-foreground">PDF with selectable text, DOCX, TXT or Markdown · Up to 10 MB, 100 PDF pages and 500,000 characters. Use the AI Assistant for scanned-page OCR (up to five scanned pages, with consent).</p>
       {isOcrScanning && <p role="status" className="text-sm text-primary">{extractionProgress}</p>}
       {extractionError && <p role="alert" className="rounded-xl border border-rose-500/30 p-3 text-sm text-rose-600">{extractionError} No analysis was generated for this file.</p>}
 
@@ -268,7 +274,7 @@ export function AILeaseAnalyzer() {
           </div>
           <p className="break-all text-muted-foreground">SHA-256: {sourceDocument.source.sha256}</p>
           <p className="text-muted-foreground">
-            Extraction confidence: <strong>{Math.round(sourceDocument.source.confidence * 100)}%</strong> · {sourceDocument.source.method === 'pdf_text' ? 'Selectable PDF text' : 'Plain text'}
+            Extraction confidence: <strong>{Math.round(sourceDocument.source.confidence * 100)}%</strong> · {sourceDocument.source.method === 'pdf_text' ? 'Selectable PDF text' : sourceDocument.source.method === 'docx_text' ? 'Word document text' : 'Plain text'}
           </p>
           <p className="text-muted-foreground">The source and extracted text are kept for this session. Save the review to retain them. {agreementText !== sourceDocument.extractedText && 'The editable draft differs from the extracted source.'}</p>
           <details>

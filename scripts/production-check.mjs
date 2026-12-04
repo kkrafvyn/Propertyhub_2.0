@@ -81,8 +81,8 @@ requireFile('scripts/supabase/edge-function-audit.mjs', 'edge function audit scr
 requireFile('supabase/functions/payangels-webhook/index.ts', 'payangels-webhook edge', 'edge');
 requireFile('supabase/functions/initialize-payangels-payment/index.ts', 'initialize-payangels-payment edge', 'edge');
 requireFile('supabase/functions/dispatch-notification/index.ts', 'dispatch-notification edge', 'integrations');
-requireFile('supabase/functions/kyc-prembly-verify/index.ts', 'kyc-prembly-verify edge', 'integrations');
-requireFile('supabase/functions/kyc-prembly-webhook/index.ts', 'kyc-prembly-webhook edge', 'integrations');
+requireFile('supabase/functions/kyc-ai-screen/index.ts', 'in-house KYC screening edge', 'integrations');
+requireFile('supabase/functions/_shared/disabled-kyc-provider.ts', 'disabled legacy KYC routes', 'security');
 requireFile('supabase/functions/polygon-transactions/index.ts', 'polygon-transactions edge', 'edge');
 requireFile('.github/workflows/monitoring.yml', 'monitoring workflow', 'integrations');
 requireFile('.github/workflows/backup-offsite.yml', 'offsite backup workflow', 'integrations');
@@ -127,9 +127,6 @@ try {
     'OPS_ALERT_WEBHOOK_URL',
     'BACKUP_S3_BUCKET',
     'SUPABASE_SERVICE_ROLE_KEY',
-    'PREMBLY_API_KEY',
-    'VITE_PREMBLY_WIDGET_KEY',
-    'PREMBLY_LIVE_KYC_OPTIONAL',
   ]) {
     if (envExample.includes(key)) pass(`env.example:${key}`, 'documented', 'integrations');
     else fail(`env.example:${key}`, 'not documented', 'integrations');
@@ -138,8 +135,6 @@ try {
   else fail('env.example:demo disabled', 'VITE_ENABLE_DEMO_DATA must default to false', 'security');
   if (envExample.includes('LEGAL_LAUNCH_SIGNED_OFF')) pass('env.example:legal sign-off', 'documented', 'legal');
   else warn('env.example:legal sign-off', 'add LEGAL_LAUNCH_SIGNED_OFF', 'legal', { blocking: false });
-  if (envExample.includes('PREMBLY_LIVE_KYC_OPTIONAL')) pass('env.example:Prembly optional flag', 'documented', 'integrations');
-  else warn('env.example:Prembly optional flag', 'add PREMBLY_LIVE_KYC_OPTIONAL', 'integrations', { blocking: false });
   if (envExample.includes('PRODUCTION_INTEGRATIONS_DEFERRED')) {
     pass('env.example:integrations deferred flag', 'documented', 'integrations');
   } else {
@@ -158,7 +153,16 @@ try {
 
 try {
   const deployScript = readFileSync(path.join(root, 'scripts/deploySupabasePayments.cjs'), 'utf8');
-  for (const slug of ['payangels-webhook', 'kyc-prembly-verify', 'kyc-prembly-webhook', 'dispatch-notification']) {
+  for (const slug of [
+    'payangels-webhook',
+    'kyc-ai-screen',
+    'kyc-smile-verify',
+    'kyc-smile-webhook',
+    'kyc-prembly-session',
+    'kyc-prembly-verify',
+    'kyc-prembly-webhook',
+    'dispatch-notification',
+  ]) {
     if (deployScript.includes(slug)) pass(`deploy script:${slug}`, 'listed for edge deploy', 'integrations');
     else fail(`deploy script:${slug}`, 'missing from scripts/deploySupabasePayments.cjs', 'integrations');
   }
@@ -204,7 +208,6 @@ async function hydrateRuntimeEnv(base) {
 const runtimeEnv = await hydrateRuntimeEnv(loadProjectEnv());
 const integrationsDeferred = truthyFlag(process.env.PRODUCTION_INTEGRATIONS_DEFERRED ?? runtimeEnv.PRODUCTION_INTEGRATIONS_DEFERRED);
 const legalDeferred = truthyFlag(process.env.LEGAL_LAUNCH_DEFERRED ?? runtimeEnv.LEGAL_LAUNCH_DEFERRED);
-const premblyOptional = truthyFlag(runtimeEnv.PREMBLY_LIVE_KYC_OPTIONAL);
 const launchIntegrationsDeferred = truthyFlag(runtimeEnv.INTEGRATIONS_LAUNCH_DEFERRED);
 const integrationWarnOpts = integrationsDeferred
   ? { blocking: false, informational: true }
@@ -295,35 +298,6 @@ for (const [area, keys] of Object.entries({
   }
 }
 
-{
-  const premblyKeys = [
-    'PREMBLY_API_KEY', 'PREMBLY_PUBLIC_KEY', 'PREMBLY_ORGANISATION_ID',
-    'VITE_PREMBLY_WIDGET_KEY', 'VITE_PREMBLY_WIDGET_ID',
-  ];
-  const missing = premblyKeys.filter((key) => !runtimeEnv[key]?.trim());
-  if (missing.length === 0) {
-    pass('runtime config:Prembly live KYC', 'configured', 'integrations');
-  } else if (premblyOptional) {
-    warn(
-      'runtime config:Prembly live KYC',
-      integrationsDeferred
-        ? `deferred (PRODUCTION_INTEGRATIONS_DEFERRED): ${missing.join(', ')}`
-        : `deferred (PREMBLY_LIVE_KYC_OPTIONAL=true): ${missing.join(', ')}`,
-      'integrations',
-      { blocking: false },
-    );
-  } else {
-    warn(
-      `runtime config:Prembly live KYC`,
-      integrationsDeferred
-        ? `deferred (PRODUCTION_INTEGRATIONS_DEFERRED=true): ${missing.join(', ')}`
-        : `not live: ${missing.join(', ')} — set PREMBLY_LIVE_KYC_OPTIONAL=true to defer`,
-      'integrations',
-      integrationWarnOpts,
-    );
-  }
-}
-
 if (truthyFlag(runtimeEnv.LEGAL_LAUNCH_SIGNED_OFF)) {
   pass('legal launch sign-off', 'LEGAL_LAUNCH_SIGNED_OFF=true', 'legal');
 } else {
@@ -387,7 +361,6 @@ const ready =
   !integrationsDeferred &&
   !legalDeferred &&
   !launchIntegrationsDeferred &&
-  !premblyOptional &&
   payangelsLive;
 
 console.log(

@@ -307,16 +307,19 @@ export function MobilePromoCard({
   return (
     <Link
       to={to}
-      className="mobile-promo-card relative flex h-[168px] w-[148px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl p-3 text-white shadow-[0_2px_12px_rgba(0,0,0,0.12)]"
+      className="mobile-promo-card"
     >
-      <img src={image} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
-      <div className="relative">
-        <p className="text-sm font-bold leading-tight">{title}</p>
-        <p className="mt-2 inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/90">
-          {subtitle}
-          <ChevronRight className="h-3 w-3 shrink-0" />
-        </p>
+      <div className="mobile-promo-image">
+        <img src={image} alt="" aria-hidden="true" loading="lazy" />
+      </div>
+      <div className="mobile-promo-content">
+        <div className="mobile-promo-heading">
+          <p className="mobile-promo-title">{title}</p>
+          <span className="mobile-promo-arrow" aria-hidden="true">
+            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+          </span>
+        </div>
+        <p className="mobile-promo-subtitle">{subtitle}</p>
       </div>
     </Link>
   );

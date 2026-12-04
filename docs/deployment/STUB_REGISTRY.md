@@ -32,7 +32,7 @@ Gate: `src/lib/simulation-mode.ts` — `isDemoSimulationAllowed()` is true only 
 | Area | Module | Behavior |
 |------|--------|----------|
 | TransUnion SmartMove | `tenant-screening-providers.ts` | `isConfigured: () => false`; throws until server-side SmartMove is wired |
-| Ghana / Smile KYC | `tenant-screening-providers.ts` + `supabase/functions/_shared/smile-identity.ts` | Manual review path; Smile defaults to `sandbox` env when keys present |
+| Ghana in-house KYC | `tenant-screening-providers.ts` + `kyc-ai-screen` | In-house AI pre-screening + authorized human review |
 | In-app voice / video | `CallContext.tsx`, `EstateCommunications.tsx` | Alert + `tel:` / messaging fallback when providers unset |
 | Multi-agent workers | `agentic-ai-orchestrator.service.ts` | Non–Executive goals throw “not connected to a production worker” |
 | Bank feed sync | `supabase/functions/sync-bank-feed/index.ts` | `status: "not-configured"`, empty `transactions` when feed env missing |
@@ -47,7 +47,7 @@ Gate: `src/lib/simulation-mode.ts` — `isDemoSimulationAllowed()` is true only 
 
 ## Config-gated integrations (secrets / feature flags)
 
-WhatsApp Cloud, voice/video providers, web push VAPID, TransUnion SmartMove, DocuSign, Polygon / PolygonScan, Prembly/Smile KYC, MLS listing syndication, Resend, Twilio, PayAngels checkout/disbursement — require Edge/platform secrets and/or `platform_settings`. Fail closed with explicit errors. See `docs/API_KEYS_AND_INTEGRATIONS.md`.
+WhatsApp Cloud, voice/video providers, web push VAPID, TransUnion SmartMove, DocuSign, Polygon / PolygonScan, external KYC providers, MLS listing syndication, Resend, Twilio, PayAngels checkout/disbursement — require Edge/platform secrets and/or `platform_settings`. Fail closed with explicit errors. See `docs/API_KEYS_AND_INTEGRATIONS.md`.
 
 ## Static fallbacks and intentional demos (not fabricated tenant data)
 
@@ -64,7 +64,7 @@ WhatsApp Cloud, voice/video providers, web push VAPID, TransUnion SmartMove, Doc
 
 Order for closing remaining provider gaps (highest impact first):
 
-1. **TransUnion SmartMove + Smile/Prembly KYC** — replace fail-closed / manual-review screening with server-side adapters + webhook/status polling (`tenant-screening-providers.ts`, lease screening, Smile shared helper).
+1. **TransUnion SmartMove + in-house KYC** — replace fail-closed / manual-review screening with server-side adapters + webhook/status polling (`tenant-screening-providers.ts`, lease screening, Smile shared helper).
 2. **WhatsApp Meta Cloud** — set `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`; connect org WhatsApp Business integration; link group channels in WhatsApp Hub.
 3. **In-app voice/video provider** — configure provider credentials so `CallContext` / estate communications stop falling back to alerts + `tel:`.
 4. **Multi-agent production workers** — connect non–Executive agent goals in `agentic-ai-orchestrator.service.ts` to real workers (beyond live Executive Night Watch scans).

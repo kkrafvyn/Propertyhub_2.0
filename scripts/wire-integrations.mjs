@@ -144,13 +144,6 @@ function main() {
     resend: Boolean(
       payments.RESEND_API_KEY && payments.NOTIFICATION_EMAIL_FROM,
     ),
-    prembly: Boolean(
-      payments.PREMBLY_API_KEY &&
-      payments.PREMBLY_PUBLIC_KEY &&
-      payments.PREMBLY_ORGANISATION_ID &&
-      rootEnv.VITE_PREMBLY_WIDGET_KEY &&
-      rootEnv.VITE_PREMBLY_WIDGET_ID,
-    ),
     webPush: Boolean(
       payments.WEB_PUSH_PUBLIC_KEY && payments.WEB_PUSH_PRIVATE_KEY,
     ),
@@ -183,11 +176,6 @@ function main() {
   }
   if (!configured.resend) {
     missing.push("Resend: RESEND_API_KEY + NOTIFICATION_EMAIL_FROM in .env");
-  }
-  if (!configured.prembly && !truthyFlag(rootEnv.PREMBLY_LIVE_KYC_OPTIONAL)) {
-    missing.push(
-      "Prembly: PREMBLY_* + VITE_PREMBLY_WIDGET_* in .env (or PREMBLY_LIVE_KYC_OPTIONAL=true)",
-    );
   }
   if (!configured.ai) {
     missing.push(

@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 import { LocationSuggestions } from '../baytmiftah/LocationSuggestions';
 import { openStreetMapService } from '../../../lib/openstreetmap.service';
 import type { SearchBounds } from '../../../lib/consumer-discovery';
-export function FullScreenPropertyMap({ listings, onSearchArea, onClose, loading, initialBounds }: { initialBounds?: SearchBounds; listings: any[]; onSearchArea: (bounds: SearchBounds) => void; onClose: () => void; loading: boolean }) {
+export function FullScreenPropertyMap({ listings, onSearchArea, onClose, loading, initialBounds, onListingOpen }: { onListingOpen?: (id: string) => void; initialBounds?: SearchBounds; listings: any[]; onSearchArea: (bounds: SearchBounds) => void; onClose: () => void; loading: boolean }) {
   const [bounds, setBounds] = useState<SearchBounds>(); const [query, setQuery] = useState(''); const [error, setError] = useState(''); const [finding, setFinding] = useState(false); const [center, setCenter] = useState<[number, number]>(() => {
     if (!initialBounds) return [5.6037, -0.187];
     const span = initialBounds.east >= initialBounds.west ? initialBounds.east - initialBounds.west : 360 + initialBounds.east - initialBounds.west;
@@ -33,7 +33,7 @@ export function FullScreenPropertyMap({ listings, onSearchArea, onClose, loading
     <ConnectionStatus />
     <form onSubmit={findArea} className="flex shrink-0 gap-2 bg-surface px-4 py-3"><LocationSuggestions id="map-area-suggestions" /><input list="map-area-suggestions" aria-label="Map neighbourhood or city" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Neighbourhood or city" className="min-h-11 min-w-0 flex-1 rounded-lg border border-surface-border bg-surface px-3 text-base" /><Button disabled={finding} type="submit">{finding ? 'Finding…' : 'Find area'}</Button></form>
     {error && <p role="alert" className="px-4 pb-2 text-sm">{error}</p>}
-    <div className="relative min-h-0 flex-1"><MapErrorBoundary><MapView listings={pins} center={center} zoom={zoom} autoFit={false} pricePins onBoundsChange={changed} /></MapErrorBoundary><div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] flex justify-center"><Button className="pointer-events-auto shadow-lg" disabled={!bounds || loading} onClick={() => bounds && onSearchArea(bounds)}>{loading ? 'Searching…' : 'Search this area'}</Button></div></div>
+    <div className="relative min-h-0 flex-1"><MapErrorBoundary><MapView onListingOpen={onListingOpen} listings={pins} center={center} zoom={zoom} autoFit={false} pricePins onBoundsChange={changed} /></MapErrorBoundary><div className="pointer-events-none absolute inset-x-0 top-3 z-[1000] flex justify-center"><Button className="pointer-events-auto shadow-lg" disabled={!bounds || loading} onClick={() => bounds && onSearchArea(bounds)}>{loading ? 'Searching…' : 'Search this area'}</Button></div></div>
     <p role="status" className="shrink-0 border-t border-surface-border bg-surface px-4 py-3 text-xs text-ink-secondary">{pins.length} mapped properties (up to 200 results). Properties without recorded coordinates are omitted. Pan or zoom, then search this area.</p>
   </DialogContent></Dialog>;
 }

@@ -103,7 +103,7 @@
 | Vendor / contractor portal | ✅ | ✅ | `ContractorPortal.tsx` |
 | Branded whitelabel portals | ⚠️ | ✅ | `WhitelabelConfig.tsx`, Company Launchpad |
 | Email notifications | ✅ | ✅ | Resend via `dispatch-notification` — env-gated |
-| SMS | ✅ | ✅ | `send-sms` edge — Arkesel sim when key absent |
+| SMS | ✅ | ✅ | `send-sms` edge — SasuSync only; fails closed until configured |
 | WhatsApp automation | ⚠️ | ✅ | Live tenant lookup, gate pass + maintenance, proactive lease WA |
 | In-app messaging | ✅ | ✅ | `ContextualInboxHub.tsx`, `message.service.ts` |
 | Voice / call logging | ⚠️ | ✅ | `call.service.ts` |

@@ -1,4 +1,9 @@
 import { supabase } from "./supabase";
+import {
+  getSafeUploadExtension,
+  validateClientUpload,
+  validateFileSignature,
+} from "./security/upload-validation";
 
 export type AdminDataset =
   | "payments"
@@ -140,8 +145,9 @@ export const adminOperationsService = {
     if(error)throw new Error(error.message);return(data||[]) as Array<{id:string;filename:string;storage_path:string;created_at:string}>;
   },
   async uploadAttachment(id:string,file:File){
-    if(!['application/pdf','image/png','image/jpeg'].includes(file.type)||file.size>10485760)throw new Error('Choose a PDF, PNG or JPEG up to 10 MB.');
-    const extension=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
+    validateClientUpload({file,maxBytes:10*1024*1024,allowPdf:true});
+    await validateFileSignature(file);
+    const extension=getSafeUploadExtension(file,true);
     const path=`${id}/${crypto.randomUUID()}.${extension}`;
     const {error}=await supabase.storage.from('support-attachments').upload(path,file,{contentType:file.type,upsert:false});
     if(error)throw new Error(error.message);

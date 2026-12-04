@@ -387,7 +387,7 @@ compatibility.
 
 5.3 KYC and trust
 --------------------------------------------------------------------------------
-  Consumer KYC (e.g. Prembly and related providers when configured); workspace
+  Consumer KYC via in-house AI pre-screening and human trust review; workspace
   trust center; admin trust review; fraud scoring and alerts.
 
 5.4 Documents and e-sign

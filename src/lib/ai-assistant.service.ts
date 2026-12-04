@@ -6,6 +6,18 @@ import { AI_ASSISTANT_DISCLAIMER, TRUST_LABELS } from "./legal-disclaimers";
 
 export type AiSource = "openai" | "qwen" | "nvidia" | "gemini" | "local";
 export type AiResponseMode = "llm" | "local_faq";
+export type AiDocumentTask =
+  | "review"
+  | "summarize"
+  | "extract_fields"
+  | "compare"
+  | "ocr_transcribe"
+  | "maintenance_draft"
+  | "listing_draft"
+  | "lease_draft"
+  | "bank_statement_draft";
+
+export const MAX_DOCUMENT_OCR_PAGES = 50;
 
 type AISearch = Database["public"]["Tables"]["ai_searches"]["Row"];
 type AIRecommendation =
@@ -457,11 +469,23 @@ export const aiAssistantService = {
     context?: string;
     organizationId?: string;
     history?: Array<{ role: "user" | "assistant"; content: string }>;
+    documentTask?: AiDocumentTask;
+    documentConsent?: boolean;
+    documents?: Array<{
+      title: string;
+      content: string;
+      pageCount?: number;
+      images?: Array<{ page: number; dataUrl: string }>;
+    }>;
   }): Promise<{
     answer: string;
     source: AiSource;
     responseMode: AiResponseMode;
   }> {
+    if (params.documents?.length && !clientIntegrations.supabase.configured) {
+      throw new Error("Document AI needs the configured workspace AI service. Your extracted document text was not sent or stored.");
+    }
+
     if (!isAiAssistantEnabledForApp()) {
       return {
         answer: `The AI assistant is turned off for this platform. Contact your administrator.\n\n${AI_ASSISTANT_DISCLAIMER}`,
@@ -476,11 +500,14 @@ export const aiAssistantService = {
           "ai-assistant",
           {
             body: {
-              action: "chat",
+              action: params.documents?.length ? "chat_document" : "chat",
               message: params.message,
               context: params.context,
               organizationId: params.organizationId,
               history: params.history,
+              documentTask: params.documentTask ?? "review",
+              documentConsent: params.documentConsent,
+              documents: params.documents,
             },
           },
         );
@@ -511,7 +538,14 @@ export const aiAssistantService = {
             responseMode,
           };
         }
+        if (params.documents?.length) {
+          throw error || new Error("The document assistant returned an invalid response.");
+        }
       } catch (error) {
+        if (params.documents?.length) {
+          console.error("Document assistant request failed:", error);
+          throw new Error("The AI could not process this document. Your local file was not saved; try again when the AI service is available.");
+        }
         console.warn(
           "AI assistant edge function unavailable, using local FAQ:",
           error,
@@ -562,3 +596,103 @@ export const aiAssistantService = {
     return this.generateListingDescription(input);
   },
 };
+
+export async function transcribeScannedDocumentPages(params: {
+  documents: Array<{
+    title: string;
+    sha256: string;
+    images: Array<{ page: number; dataUrl: string }>;
+  }>;
+  organizationId?: string;
+  completedPages: Record<string, string>;
+  onPageTranscribed: (key: string, text: string) => void;
+  onProgress: (completed: number, total: number) => void;
+}) {
+  const total = params.documents.reduce((count, document) => count + document.images.length, 0);
+  if (total > MAX_DOCUMENT_OCR_PAGES) {
+    throw new Error(`OCR is limited to ${MAX_DOCUMENT_OCR_PAGES} scanned pages per request.`);
+  }
+  const completedPages = { ...params.completedPages };
+  let completed = 0;
+  for (const document of params.documents) {
+    let batch: typeof document.images = [];
+    let batchCharacters = 0;
+    const transcribeBatch = async () => {
+      if (!batch.length) return;
+      const requestedPages = new Set(batch.map((image) => image.page));
+      const response = await aiAssistantService.askAssistant({
+        message: "Transcribe these scanned pages verbatim. Return one text entry for each requested page number.",
+        context: "workspace",
+        organizationId: params.organizationId,
+        documentTask: "ocr_transcribe",
+        documentConsent: true,
+        documents: [{ title: document.title, content: "", images: batch }],
+      });
+      let payload: unknown;
+      try {
+        payload = JSON.parse(response.answer.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
+      } catch {
+        throw new Error(`OCR returned invalid structured output for ${document.title}. Completed pages have been kept; retry to resume.`);
+      }
+      const pages = payload && typeof payload === "object" && !Array.isArray(payload)
+        ? (payload as Record<string, unknown>).pages
+        : undefined;
+      if (!Array.isArray(pages)) {
+        throw new Error(`OCR returned no page transcripts for ${document.title}. Completed pages have been kept; retry to resume.`);
+      }
+      const received = new Map<number, string>();
+      for (const item of pages) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        const page = (item as Record<string, unknown>).page;
+        const text = (item as Record<string, unknown>).text;
+        if (typeof page === "number" && Number.isInteger(page) && requestedPages.has(page) && typeof text === "string") {
+          received.set(page, text.slice(0, 100_000));
+        }
+      }
+      if (received.size !== requestedPages.size) {
+        throw new Error(`OCR missed one or more pages in ${document.title}. Completed pages have been kept; retry to resume.`);
+      }
+      for (const [page, text] of received) {
+        const key = `${document.sha256}:${page}`;
+        completedPages[key] = text;
+        params.onPageTranscribed(key, text);
+        completed += 1;
+        params.onProgress(completed, total);
+      }
+      batch = [];
+      batchCharacters = 0;
+    };
+
+    for (const image of document.images) {
+      const key = `${document.sha256}:${image.page}`;
+      if (params.completedPages[key] !== undefined) {
+        completed += 1;
+        params.onProgress(completed, total);
+        continue;
+      }
+      const imageCharacters = image.dataUrl.length;
+      if (imageCharacters > 1_500_000) {
+        throw new Error(`Scanned page ${image.page} in ${document.title} exceeds the 1.5 MB image limit.`);
+      }
+      if (batch.length >= 5 || batchCharacters + imageCharacters > 1_500_000) {
+        await transcribeBatch();
+      }
+      batch.push(image);
+      batchCharacters += imageCharacters;
+    }
+    await transcribeBatch();
+  }
+
+  return params.documents.map((document) => {
+    const text = document.images
+      .map((image) => {
+        const pageText = completedPages[`${document.sha256}:${image.page}`];
+        return pageText === undefined
+          ? null
+          : `[Page ${image.page}]\n${pageText}`;
+      })
+      .filter((page): page is string => page !== null)
+      .join("\n\n");
+    return { sha256: document.sha256, text };
+  });
+}

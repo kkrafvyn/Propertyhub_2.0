@@ -4,7 +4,7 @@ import { NativeSelectControl } from "@/app/components/ui/NativeSelect";
  * BaytMiftah REOS — Estate Communications & Omnichannel Calling Hub
  * 
  * Enterprise communication center connecting WebRTC HD Voice/Video Calls,
- * Virtual Estate Townhalls, Ghana SMS Gateways (Hubtel/Arkesel), WhatsApp Business,
+ * Virtual Estate Townhalls, SasuSync SMS, WhatsApp Business,
  * Email, and In-App Push Broadcasts with delivery audit trails.
  */
 

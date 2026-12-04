@@ -7,9 +7,4 @@ describe("KYC provider engines", () => {
       { slug: "internal-kyc", label: "Internal (AI + human review)" },
     ]);
   });
-
-  it("does not present legacy external providers as configured options", () => {
-    expect(getKycProviderLabel("prembly")).toBe("prembly");
-    expect(getKycProviderLabel("smile-identity")).toBe("smile-identity");
-  });
 });

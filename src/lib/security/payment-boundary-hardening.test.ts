@@ -25,6 +25,21 @@ describe("payment boundary hardening", () => {
     const source = read("supabase/functions/initiate-payangels-refund/index.ts");
     expect(source).not.toContain("isGuestBookingRefund");
     expect(source).toContain('"finance:write"');
+    expect(source).toContain(".eq('purpose','refund')");
+    expect(source).toContain(".eq('target_resource_id',transaction.id)");
+    expect(source).toContain(".eq('target_action','initiate_refund')");
+  });
+
+  it("binds organization refunds to a fresh AAL2 session for the transaction", () => {
+    const workspace = read("src/app/pages/workspace/WorkspacePayments.tsx");
+    const stepUp = read("src/lib/step-up-auth.service.ts");
+    const endpoint = read("supabase/functions/initiate-payangels-refund/index.ts");
+
+    expect(workspace).toContain("stepUpAuthService.confirm({");
+    expect(workspace).toContain('targetAction: "initiate_refund"');
+    expect(stepUp).toContain('assurance?.currentLevel !== "aal2"');
+    expect(stepUp).toContain('"create_privileged_step_up"');
+    expect(endpoint).toContain(".eq('target_resource_id',transaction.id)");
   });
 
   it("matches successful payments to every booking boundary", () => {

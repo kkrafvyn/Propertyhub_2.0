@@ -18,6 +18,25 @@ function sortMessages<T extends { messages?: Message[] | null }>(conversation: T
 }
 
 export const messageService = {
+  async reportMessage(messageId: string, reason = "Inappropriate or unsafe message") {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error("Sign in to report a message")
+    const { error } = await (supabase as any)
+      .from('message_reports')
+      .upsert({ message_id: messageId, reporter_id: user.id, reason }, { onConflict: 'message_id,reporter_id' })
+    if (error) throw error
+  },
+
+  async blockUser(blockedUserId: string, reason = "Blocked from conversation") {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error("Sign in to block a contact")
+    if (user.id === blockedUserId) throw new Error("You cannot block your own account")
+    const { error } = await (supabase as any)
+      .from('blocked_users')
+      .upsert({ blocker_id: user.id, blocked_id: blockedUserId, reason }, { onConflict: 'blocker_id,blocked_id' })
+    if (error) throw error
+  },
+
   async getConversation(conversationId: string) {
     const { data, error } = await supabase
       .from('messages')

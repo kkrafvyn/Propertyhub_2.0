@@ -1,3 +1,4 @@
+import { CONSUMER_SAMPLE_LISTINGS, isConsumerSampleCatalogEnabled } from "./consumer-sample-catalog";
 import { withinSearchBounds, type SearchBounds } from "./consumer-discovery";
 import { matchesMarketplaceAmenities } from "./marketplace-amenities";
 import { supabase } from "./supabase";
@@ -148,7 +149,9 @@ export const listingService = {
   ) {
     const normalizedPropertyType = normalizePropertyCategory(filters.propertyType);
 
-    const { data, error } = await supabase
+    const { data, error } = isConsumerSampleCatalogEnabled()
+      ? { data: CONSUMER_SAMPLE_LISTINGS, error: null }
+      : await supabase
       .from("listings")
       .select(LISTING_SELECT)
       .eq("status", "listed")
@@ -262,6 +265,11 @@ export const listingService = {
     return data;
   },
   async getListingById(id: string) {
+    if (isConsumerSampleCatalogEnabled()) {
+      const sample = CONSUMER_SAMPLE_LISTINGS.find((row) => row.id === id);
+      if (!sample) throw new Error("Sample property not found");
+      return sample;
+    }
     const { data, error } = await supabase
       .from("listings")
       .select(

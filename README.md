@@ -9,7 +9,7 @@ Production-ready real estate platform for managing properties, listings, deal ca
 
 - **8-Surface Architecture**: Distinct experiences across 3 product families (Consumer, Business, Admin) for Web, Desktop (Electron), and Mobile (Android/iOS).
 - **HD Voice & Video Calling**: WebRTC 256-bit encrypted audio/video calls, screen sharing, in-call chat, and live property co-browsing.
-- **Omnichannel Communications**: Ghana SMS gateway (Hubtel/Arkesel), WhatsApp Business Cloud API, and multi-estate broadcast notices.
+- **Omnichannel Communications**: SasuSync SMS, WhatsApp Business Cloud API (disabled pending approval), and multi-estate broadcast notices.
 - **Draggable AI Copilot**: Multi-dialect query engine translating natural requests into REOS-QL, PostgreSQL, Supabase JS, and GraphQL.
 - **Enterprise ERP Modules**: General Ledger, Procurement Center, Portfolio Analytics, AI Command Center, Automation Builder, Bulk Operations, and Data Import/Export.
 - **Property & Leasing Lifecycle**: Full discover, apply, KYC, pay, lease, and maintenance dispatch workflow.

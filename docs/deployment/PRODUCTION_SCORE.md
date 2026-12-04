@@ -21,7 +21,7 @@ Objective rubric used by `npm run production:check`. The script prints a **score
 |----------|-------:|------------------|
 | **Repository evidence** | 30 | Required files, npm scripts, migrations, CI/deploy workflows, legal catalog tests, backup drill fixtures. |
 | **Security & config** | 15 | RLS static audit coverage, removed legacy payment edge folders, `VITE_ENABLE_DEMO_DATA=false` in `.env.example` and local `.env`. |
-| **Integrations (runtime)** | 35 | PayAngel credentials, provider-issued endpoints, verified private API contract, end-to-end certification, Resend email, service role for jobs/backups, offsite backup S3, and ops alerts. Prembly live KYC is **optional** when `PREMBLY_LIVE_KYC_OPTIONAL=true`. |
+| **Integrations (runtime)** | 35 | PayAngel credentials, provider-issued endpoints, verified private API contract, end-to-end certification, Resend email, service role for jobs/backups, offsite backup S3, and ops alerts. External KYC providers are disabled; in-house KYC is the supported route. |
 | **Legal & operator** | 10 | `LEGAL_LAUNCH_CHECKLIST` + evidence map in repo; jurisdiction gate for GH-only transactional flows; operator sets `LEGAL_LAUNCH_SIGNED_OFF=true` after [LEGAL_LAUNCH_SIGNOFF.md](../legal/LEGAL_LAUNCH_SIGNOFF.md). |
 | **Edge functions (repo)** | 10 | PayAngels webhook function present; `polygon-transactions` in repo; run `npm run supabase:audit:edge` to compare local vs remote inventory. |
 
@@ -40,11 +40,11 @@ The standard score is capped at **75** while the primary PayAngel payment rail i
 
 ### Raises score (requires your environment)
 
-Repo wiring for PayAngels webhooks, Resend dispatch, Prembly edge functions, monitoring, and offsite backup workflows is in-tree — **`npm run production:check` warnings should reduce to missing secret values** once you fill `.env` and run `npm run integrations:wire` + `npm run supabase:deploy:payments -- --skip-db`.
+Repo wiring for PayAngels webhooks, Resend dispatch, in-house KYC screening, monitoring, and offsite backup workflows is in-tree — **`npm run production:check` warnings should reduce to missing secret values** once you fill `.env` and run `npm run integrations:wire` + `npm run supabase:deploy:payments -- --skip-db`.
 
 1. **Supabase client keys** (public, safe in Vercel): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` / `VITE_SUPABASE_PUBLISHABLE_KEY` from [Dashboard → API](https://supabase.com/dashboard/project/ixmbfnfwpjwbfahqaftc/settings/api) or `npx supabase projects api-keys --project-ref ixmbfnfwpjwbfahqaftc` when the CLI response parses cleanly.
-2. **Supabase secrets** (via deploy helper): `SUPABASE_SERVICE_ROLE_KEY` (local/CI only — never client), `PAYANGELS_SECRET_KEY`, `PAYANGELS_WEBHOOK_SECRET`, `RESEND_API_KEY`, `NOTIFICATION_EMAIL_FROM`, Prembly server keys when live KYC is enabled. Edge: `npx supabase secrets set --project-ref ixmbfnfwpjwbfahqaftc KEY=value`.
-3. **Vercel**: `VITE_PAYANGELS_PUBLIC_KEY`, `VITE_ENABLE_DEMO_DATA=false`, Prembly widget keys when required.
+2. **Supabase secrets** (via deploy helper): `SUPABASE_SERVICE_ROLE_KEY` (local/CI only — never client), `PAYANGELS_SECRET_KEY`, `PAYANGELS_WEBHOOK_SECRET`, `RESEND_API_KEY`, `NOTIFICATION_EMAIL_FROM`, and the selected AI provider key for in-house KYC pre-screening. Edge: `npx supabase secrets set --project-ref ixmbfnfwpjwbfahqaftc KEY=value`.
+3. **Vercel**: `VITE_PAYANGELS_PUBLIC_KEY`, `VITE_ENABLE_DEMO_DATA=false`. No external KYC widget keys are used.
 4. **GitHub Actions** (`npm run ops:sync-github-secrets`): `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `INTERNAL_AUTOMATIONS_KEY`, `OPS_ALERT_WEBHOOK_URL`, `BACKUP_S3_*`, AWS keys.
 5. **Legal**: Complete every item in `LEGAL_LAUNCH_CHECKLIST`, record in [docs/legal/LEGAL_LAUNCH_SIGNOFF.md](../legal/LEGAL_LAUNCH_SIGNOFF.md), then set `LEGAL_LAUNCH_SIGNED_OFF=true` in production env (Vercel + operator `.env`) — no code path fakes sign-off.
 6. **Edge cleanup**: Run `npm run supabase:audit:edge`, deploy missing functions, delete legacy remote-only functions (see script output).
@@ -69,9 +69,8 @@ Do not substitute Paystack endpoints or reuse the API secret as the webhook secr
 
 | Flag | Effect |
 |------|--------|
-| `PREMBLY_LIVE_KYC_OPTIONAL=true` | Missing Prembly keys → warning only (non-blocking for `ready` integration sub-score). |
+| In-house KYC | Uses supported AI provider configuration and authorized human review; no external KYC provider credentials. |
 | Meta `WHATSAPP_*` secrets | Group bot and Cloud outbound; optional for launch if estate uses manual wa.me only (see `docs/API_KEYS_AND_INTEGRATIONS.md`). |
-| `PREMBLY_LIVE_KYC_OPTIONAL=false` (default) | Prembly keys expected for Ghana live KYC. |
 | `PRODUCTION_INTEGRATIONS_DEFERRED=true` (via `npm run production:check:repo` only) | Missing PayAngels/Resend/AWS/service-role/ops secrets → informational; full integration category credit for repo gate. **`ready` stays false** until secrets are set. |
 | `INTEGRATIONS_LAUNCH_DEFERRED=true` | Missing **Resend**, **OPS_ALERT_WEBHOOK_URL**, or **S3 backup** keys only → full integration category credit; PayAngels + service role must still be configured. Set real keys before live email, alerting, and offsite DR. |
 | `LEGAL_LAUNCH_DEFERRED=true` (paired with repo check) | Legal sign-off warning informational; **`ready` stays false** until `LEGAL_LAUNCH_SIGNED_OFF=true`. |

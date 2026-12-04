@@ -114,19 +114,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user?.id]);
 
   useEffect(() => {
-    const ensureProfile = async (currentUser: User | null) => {
+    let active = true
+    let sessionRevision = 0
+    const withStartupTimeout = async <T,>(operation: Promise<T>): Promise<T> => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      try {
+        return await Promise.race([
+          operation,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Authentication startup request timed out')), 8_000)
+          }),
+        ])
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    const ensureProfile = async (currentUser: User | null, revision: number) => {
+      if (!active || revision !== sessionRevision) return
       if (!currentUser?.email && !currentUser?.phone) {
         setProfile(null)
         return
       }
 
       try {
-        const ensured = await userService.ensureUserProfile(
+        const ensured = await withStartupTimeout(userService.ensureUserProfile(
           currentUser.id,
           currentUser.email,
           currentUser.user_metadata?.full_name,
           currentUser.phone
-        )
+        ))
+        if (!active || revision !== sessionRevision) return
         setProfile(ensured)
         if (ensured?.banned) {
           await supabase.auth.signOut({ scope: "global" })
@@ -134,6 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setProfile(null)
         }
       } catch (profileError) {
+        if (!active || revision !== sessionRevision) return
         console.error('Failed to ensure user profile:', profileError)
         setProfile(null)
       }
@@ -142,13 +160,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Restore the current session on mount. Never leave protected native routes
     // in a permanent loading state when secure storage is unavailable or stalls.
     const bootstrapAuth = async () => {
+      const revision = sessionRevision
       try {
-        const sessionResult = await Promise.race([
-          supabase.auth.getSession(),
-          new Promise<never>((_, reject) => {
-            window.setTimeout(() => reject(new Error('Timed out restoring the authentication session')), 8_000)
-          }),
-        ])
+        const sessionResult = await withStartupTimeout(supabase.auth.getSession())
+        if (!active || revision !== sessionRevision) return
         const { data: { session }, error: authError } = sessionResult
         if (authError) {
           setUser(null)
@@ -158,14 +173,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         const currentUser = session?.user ?? null
         setUser(currentUser)
-        await ensureProfile(currentUser)
+        await ensureProfile(currentUser, revision)
       } catch (authError) {
+        if (!active || revision !== sessionRevision) return
         console.warn('Unable to restore the current authentication session:', authError)
         setUser(null)
         setProfile(null)
         setCapabilities([])
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
@@ -176,14 +192,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const followUpTimers = new Set<number>()
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        const revision = ++sessionRevision
         const nextUser = session?.user ?? null
         setUser(nextUser)
+        setProfile((current) => current?.id === nextUser?.id ? current : null)
         const timer = window.setTimeout(() => {
           followUpTimers.delete(timer)
           if (event === "SIGNED_OUT") {
             void window.desktopAPI?.offlineStore?.clearAll?.().catch(console.error)
           }
-          void ensureProfile(nextUser)
+          void ensureProfile(nextUser, revision)
           if (nextUser && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
             void trackUserSession(nextUser.id).catch(console.error)
           }
@@ -193,6 +211,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     )
 
     return () => {
+      active = false
       authListener?.subscription?.unsubscribe()
       followUpTimers.forEach((timer) => window.clearTimeout(timer))
     }
@@ -348,11 +367,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signIn = async (email: string, password: string) => {
     try {
       setError(null)
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-      if (error) throw error
+      let timeout: ReturnType<typeof setTimeout> | undefined
+      try {
+        const { error } = await Promise.race([
+          supabase.auth.signInWithPassword({ email: email.trim(), password }),
+          new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => reject(new Error(
+              'Sign-in is taking too long. Check your internet connection and reopen the app before trying again.'
+            )), 25_000)
+          }),
+        ])
+        if (error) throw error
+      } finally {
+        clearTimeout(timeout)
+      }
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Sign in failed'))
       throw err

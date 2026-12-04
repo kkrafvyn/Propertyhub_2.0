@@ -6,14 +6,18 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { exportAppPreview } from "./brag-ffmpeg.mjs";
+import { exportAppPreview, exportSubmissionVideo } from "./brag-ffmpeg.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const assetsRoot = path.resolve(root, "../apple-store-assets");
 const developerDir = process.env.DEVELOPER_DIR || "/Applications/Xcode-beta.app/Contents/Developer";
 const skipProvision = process.argv.includes("--skip-provision");
+const appReviewVideoOnly = process.argv.includes("--app-review-video");
 const variantArg = process.argv.find((a) => a.startsWith("--variant="));
-const variantFilter = variantArg?.split("=")[1] || "all";
+const variantFilter = appReviewVideoOnly ? "consumer" : variantArg?.split("=")[1] || "all";
+
+/** Bottom tab bar (5 tabs): home, explore, saved, messages, profile */
+const CONSUMER_TABS = { home: 0.1, explore: 0.3, saved: 0.5, messages: 0.7, profile: 0.9 };
 
 const IPHONE_UDID = process.env.BRAG_IPHONE_UDID || "B459533F-00DD-4E91-9756-D586CEDE2AC2";
 const IPAD_UDID = process.env.BRAG_IPAD_UDID || "F376A366-DEE4-4A82-867D-741E292AC463";
@@ -173,7 +177,7 @@ async function screenshot(udid, outPath) {
   simctl(["io", udid, "screenshot", outPath]);
 }
 
-async function recordPreview(udid, outMov, seconds = 18) {
+async function startSimRecording(udid, outMov) {
   await fs.mkdir(path.dirname(outMov), { recursive: true });
   const proc = spawn(
     "xcrun",
@@ -185,10 +189,93 @@ async function recordPreview(udid, outMov, seconds = 18) {
     if (/Recording started/.test(buf.toString())) started = true;
   });
   for (let i = 0; i < 40 && !started; i += 1) await new Promise((r) => setTimeout(r, 250));
-  await new Promise((r) => setTimeout(r, seconds * 1000));
+  return proc;
+}
+
+async function stopSimRecording(proc) {
   proc.kill("SIGINT");
   await new Promise((resolve) => proc.on("exit", resolve));
+}
+
+async function recordPreview(udid, outMov, seconds = 18) {
+  const proc = await startSimRecording(udid, outMov);
+  await new Promise((r) => setTimeout(r, seconds * 1000));
+  await stopSimRecording(proc);
   return outMov;
+}
+
+async function recordPreviewWhile(udid, outMov, runSteps) {
+  const proc = await startSimRecording(udid, outMov);
+  try {
+    await runSteps();
+  } finally {
+    await stopSimRecording(proc);
+  }
+  return outMov;
+}
+
+async function coldLaunchConsumer(udid, bundleId) {
+  simctl(["terminate", udid, bundleId], { allowFail: true });
+  simctl(["launch", udid, bundleId]);
+  await new Promise((r) => setTimeout(r, 8000));
+  await dismissCookieBanner();
+  await new Promise((r) => setTimeout(r, 1500));
+}
+
+/** App Review flow: discover sample listings → detail → sign-in → save (simulator capture). */
+async function runConsumerAppReviewFlow(udid, bundleId, creds) {
+  await coldLaunchConsumer(udid, bundleId);
+  // Discover / home — public “App Review Sample” listings
+  await tapRelative(udid, CONSUMER_TABS.home, 0.94);
+  await new Promise((r) => setTimeout(r, 3500));
+  await tapRelative(udid, 0.52, 0.44);
+  await new Promise((r) => setTimeout(r, 4000));
+  await tapRelative(udid, 0.88, 0.13);
+  await new Promise((r) => setTimeout(r, 2500));
+  await tapRelative(udid, CONSUMER_TABS.profile, 0.94);
+  await new Promise((r) => setTimeout(r, 2000));
+  await loginInApp(creds.email, creds.password);
+  await new Promise((r) => setTimeout(r, 4000));
+  await tapRelative(udid, CONSUMER_TABS.home, 0.94);
+  await new Promise((r) => setTimeout(r, 2500));
+  await tapRelative(udid, 0.52, 0.44);
+  await new Promise((r) => setTimeout(r, 3500));
+  await tapRelative(udid, 0.88, 0.13);
+  await new Promise((r) => setTimeout(r, 2500));
+  await tapRelative(udid, CONSUMER_TABS.saved, 0.94);
+  await new Promise((r) => setTimeout(r, 3500));
+}
+
+async function captureConsumerAppReviewSubmissionVideo(udid) {
+  const app = APPS.consumer;
+  const creds = await readReviewCreds(app.reviewKey);
+  const appPath = path.join(root, app.ddApp);
+  try {
+    await fs.access(appPath);
+  } catch {
+    await buildSimulatorApp("consumer");
+  }
+
+  await boot(udid);
+  simctl(["install", udid, appPath]);
+
+  const rawMov = path.join(assetsRoot, "consumer/preview/app-review-submission-raw.mov");
+  const outMp4 = path.join(assetsRoot, "consumer/preview/app-review-submission-recording.mp4");
+  const uploadMp4 = path.join(assetsRoot, "consumer/upload-ready/app-review-submission-recording.mp4");
+
+  console.log("\nRecording App Review submission video (consumer iPhone simulator)…");
+  await recordPreviewWhile(udid, rawMov, () => runConsumerAppReviewFlow(udid, app.bundleId, creds));
+
+  await exportSubmissionVideo({
+    input: rawMov,
+    output: outMp4,
+    minSeconds: 25,
+    maxSeconds: 45,
+  });
+  await fs.mkdir(path.dirname(uploadMp4), { recursive: true });
+  await fs.copyFile(outMp4, uploadMp4);
+
+  return { rawMov, outMp4, uploadMp4 };
 }
 
 async function captureVariantOnDevice(variant, deviceKey, udid) {
@@ -226,10 +313,16 @@ async function captureVariantOnDevice(variant, deviceKey, udid) {
   }
 
   const rawMov = path.join(assetsRoot, variant, "preview", `native-${deviceKey}-raw.mov`);
-  await simctl(["terminate", udid, app.bundleId], { allowFail: true });
-  simctl(["launch", udid, app.bundleId]);
-  await new Promise((r) => setTimeout(r, 6000));
-  await recordPreview(udid, rawMov, 18);
+  if (variant === "consumer" && deviceKey === "iphone-6.7") {
+    await recordPreviewWhile(udid, rawMov, () =>
+      runConsumerAppReviewFlow(udid, app.bundleId, creds),
+    );
+  } else {
+    await simctl(["terminate", udid, app.bundleId], { allowFail: true });
+    simctl(["launch", udid, app.bundleId]);
+    await new Promise((r) => setTimeout(r, 6000));
+    await recordPreview(udid, rawMov, 18);
+  }
 
   const outMp4 =
     deviceKey === "ipad-13"
@@ -271,6 +364,26 @@ async function main() {
     manifest = { variants: {} };
   }
   manifest.native = manifest.native || {};
+  manifest.appReviewSubmissionVideo = manifest.appReviewSubmissionVideo || {};
+
+  if (appReviewVideoOnly) {
+    console.log("\n=== consumer App Review submission video only ===");
+    try {
+      const result = await captureConsumerAppReviewSubmissionVideo(IPHONE_UDID);
+      manifest.appReviewSubmissionVideo.consumerIphone = {
+        udid: IPHONE_UDID,
+        rawMov: path.relative(assetsRoot, result.rawMov),
+        mp4: path.relative(assetsRoot, result.outMp4),
+        uploadReady: path.relative(assetsRoot, result.uploadMp4),
+      };
+      manifest.generatedAt = new Date().toISOString();
+      await fs.writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+      console.log("\n✅ App Review submission video:", result.uploadMp4);
+    } finally {
+      await shutdown(IPHONE_UDID);
+    }
+    return;
+  }
 
   const jobs = [];
   if (variantFilter === "all" || variantFilter === "consumer") {

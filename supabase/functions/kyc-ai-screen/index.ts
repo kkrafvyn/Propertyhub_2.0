@@ -54,18 +54,6 @@ function bytesToBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-async function isPlatformStaff(
-  admin: ReturnType<typeof createAdminClient>,
-  userId: string,
-) {
-  const { data } = await admin
-    .from("users")
-    .select("is_platform_admin, is_platform_manager")
-    .eq("id", userId)
-    .maybeSingle();
-  return Boolean(data?.is_platform_admin || data?.is_platform_manager);
-}
-
 function ruleBasedScreen(submission: {
   full_name?: string | null;
   document_number?: string | null;
@@ -324,7 +312,7 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    const { user } = await requireAuthenticatedUser(authHeader);
+    const { user, userClient, aal } = await requireAuthenticatedUser(authHeader);
     const body = await req.json().catch(() => null);
     const submissionId =
       typeof body?.submissionId === "string" ? body.submissionId.trim() : "";
@@ -333,31 +321,53 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "submissionId is required");
     }
 
-    const admin = createAdminClient();
-    const { data: submission, error: submissionError } = await admin
+    const { data: ownSubmission, error: ownSubmissionError } = await userClient
       .from("kyc_submissions")
       .select("*")
       .eq("id", submissionId)
       .maybeSingle();
 
-    if (submissionError) {
-      throw new HttpError(500, submissionError.message);
+    if (ownSubmissionError) {
+      throw new HttpError(500, "Unable to verify KYC submission access");
+    }
+
+    let submission = ownSubmission;
+    if (!submission) {
+      const { data: canReview, error: grantError } = await userClient.rpc(
+        "has_platform_console_grant",
+        { p_grant: "trust" },
+      );
+      if (grantError) {
+        throw new HttpError(500, "Unable to verify KYC reviewer permissions");
+      }
+      if (!canReview) {
+        throw new HttpError(404, "KYC submission not found");
+      }
+      if (aal !== "aal2") {
+        throw new HttpError(403, "AAL2 step-up authentication is required for KYC review");
+      }
+
+      const admin = createAdminClient();
+      const { data, error: submissionError } = await admin
+        .from("kyc_submissions")
+        .select("*")
+        .eq("id", submissionId)
+        .maybeSingle();
+      if (submissionError) {
+        throw new HttpError(500, "Unable to load KYC submission");
+      }
+      submission = data;
     }
 
     if (!submission) {
       throw new HttpError(404, "KYC submission not found");
     }
 
-    const ownsSubmission = submission.user_id === user.id;
-    const adminReviewer = await isPlatformStaff(admin, user.id);
-    if (!ownsSubmission && !adminReviewer) {
-      throw new HttpError(403, "You are not allowed to screen this submission");
-    }
-
     if (!["submitted", "in_review"].includes(submission.status)) {
       throw new HttpError(400, "Submission is not eligible for AI screening");
     }
 
+    const admin = createAdminClient();
     await admin
       .from("kyc_submissions")
       .update({
@@ -441,8 +451,10 @@ Deno.serve(async (req) => {
 
     return jsonResponse(200, {
       ok: true,
-      submission: updated,
-      screening,
+      submission: {
+        id: updated.id,
+        ai_screening_status: updated.ai_screening_status,
+      },
     });
   } catch (error) {
     if (error instanceof HttpError) {

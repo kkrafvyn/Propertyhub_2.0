@@ -13,23 +13,9 @@ Copy `.env.example` to `.env` and fill values. Set **Supabase Edge Function secr
 | `SUPABASE_ACCESS_TOKEN` | CLI deploy | [Account tokens](https://supabase.com/dashboard/account/tokens) |
 | `SUPABASE_DB_PASSWORD` | `npm run db:push` | Project → Settings → Database |
 
-## KYC — Smile Identity (Ghana / Africa — recommended)
+## KYC — in-house AI pre-screen + human review
 
-| Variable | Purpose | Get it |
-|---|---|---|
-| `SMILE_PARTNER_ID` | Partner ID | [Smile Portal](https://portal.usesmileid.com) → Dashboard |
-| `SMILE_API_KEY` | API key (sandbox vs prod differ) | Portal → **Developer Settings** → Generate API Key |
-| `SMILE_ENVIRONMENT` | `sandbox` or `production` | — |
-| `SMILE_CALLBACK_URL` | Webhook URL | `https://<project-ref>.supabase.co/functions/v1/kyc-smile-webhook` |
-
-**Docs**
-
-- Main docs: [https://docs.usesmileid.com](https://docs.usesmileid.com)
-- Ghana ID verification: [https://docs.usesmileid.com/products/for-individuals-kyc/id-verification/id-number-verification/ghana](https://docs.usesmileid.com/products/for-individuals-kyc/id-verification/id-number-verification/ghana)
-- Webhooks: [https://docs.usesmileid.com/further-reading/verification-webhooks](https://docs.usesmileid.com/further-reading/verification-webhooks)
-- Node SDK: [https://github.com/smileidentity/smile-identity-core-js](https://github.com/smileidentity/smile-identity-core-js)
-
-**Edge Functions:** `kyc-smile-verify`, `kyc-smile-webhook`, `kyc-ai-screen` (secondary AI pre-screen)
+External KYC providers are disabled. BaytMiftah performs document handling and AI pre-screening in-house, then requires authorized human trust review. No Smile or Prembly credentials are required.
 
 ## KYC — AI pre-screen (secondary, not a KYC vendor)
 
@@ -157,14 +143,14 @@ npm run production:check
 | **Scheduled jobs** | `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`, `INTERNAL_AUTOMATIONS_KEY` | GitHub Actions secrets (`ops:sync-github-secrets`) |
 | **Incident alerts** | `OPS_ALERT_WEBHOOK_URL` | GitHub secret → `.github/workflows/monitoring.yml` |
 | **Offsite backups** | `BACKUP_S3_BUCKET`, `BACKUP_S3_PREFIX`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | GitHub secrets → `.github/workflows/backup-offsite.yml` |
-| **Prembly KYC** | `PREMBLY_API_KEY`, `PREMBLY_PUBLIC_KEY`, `PREMBLY_ORGANISATION_ID`, `VITE_PREMBLY_WIDGET_KEY`, `VITE_PREMBLY_WIDGET_ID` (+ optional `PREMBLY_VERIFICATION_PATH`) | Supabase secrets + Vercel widget keys — or `PREMBLY_LIVE_KYC_OPTIONAL=true` |
+| **In-house KYC** | `OPENAI_API_KEY` or configured supported LLM + Supabase service role | Supabase Edge secrets; no external identity-provider credentials |
 | **Legal sign-off** | `LEGAL_LAUNCH_SIGNED_OFF=true` | Production env after completing `LEGAL_LAUNCH_CHECKLIST` in `src/lib/legal-config.ts` |
 
 ## Deploy checklist after adding keys
 
 ```bash
 cp .env.example .env
-npx supabase secrets set SMILE_PARTNER_ID=... SMILE_API_KEY=... SMILE_CALLBACK_URL=...
-npx supabase functions deploy kyc-smile-verify kyc-smile-webhook app-version
+npx supabase secrets set OPENAI_API_KEY=... SUPABASE_SERVICE_ROLE_KEY=...
+npx supabase functions deploy kyc-ai-screen app-version
 npm run db:push
 ```

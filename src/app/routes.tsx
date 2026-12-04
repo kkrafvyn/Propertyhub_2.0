@@ -24,6 +24,13 @@ import { isDesktopWorkspaceBuild } from "../lib/desktop-app";
  */
 const routeTree: RouteObject[] = [
   {
+    path: "/demo",
+    lazy: async () => {
+      const { GuestDemo } = await import("./pages/demo/GuestDemo");
+      return { Component: GuestDemo };
+    },
+  },
+  {
     path: "/",
     Component: Root,
     HydrateFallback: PageLoadingSkeleton,

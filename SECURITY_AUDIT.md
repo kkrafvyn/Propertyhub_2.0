@@ -3,11 +3,31 @@
 Date: 2026-08-27
 Scope: Repository-only review of the React/Vite client, Supabase migrations and Edge Functions, payment/bank-feed/AI services, storage, mobile/desktop targets, CI, and tests.
 
+## Status update (2026-12-03)
+
+This update reconciles repository evidence checked on 2026-12-03; it does not certify production deployment. The original findings below are retained as historical audit context where relevant.
+
+Verified in the current worktree:
+
+- The MTN MoMo webhook finding is marked remediated in the original audit, but its deployed configuration still needs independent verification.
+- `_shared/rate-limit.ts` rejects requests with 503 when the rate-limit RPC fails.
+- `property-media` is made private and its public-read policy is restricted to publicly listed property media by existing migrations.
+- `organization-assets` is restricted to JPEG, PNG, and WebP by existing migrations; logo and support-file uploads now use client-side MIME, extension, size, and signature checks.
+- Refund execution has a database claim lock. Organization-member property refunds now require a short-lived, resource/action-bound AAL2 step-up session in both the workspace flow and the Edge Function.
+- Local Git refs contain `.env.example` but no tracked `.env` or `secrets/` paths. This does not establish that credentials are unexposed in other clones, remote refs, CI logs, or deployment systems.
+
+Still open or externally unverifiable:
+
+- No production migration or Edge Function deployment was performed during this review. The local migration directory has duplicate version prefixes and needs reconciliation before a safe `db push`.
+- Credential rotation, deployed RLS/bucket/function state, live cross-tenant tests, provider contracts, backup restore/RPO/RTO, release signing, monitoring, legal approval, and independent penetration testing require external access or operational evidence.
+- Charge-success reconciliation still performs multiple database and storage side effects outside one database transaction. Idempotency and refund locking exist, but partial-failure recovery and concurrent charge reconciliation need further database-level proof.
+- Prompt-injection regression coverage and provider retention/processing terms remain unverified.
+
 ## Executive Summary
 
 BaytMiftah has a substantial security foundation, but it is not yet production-security complete. The repository verifies several important controls, including publishable-key-only client configuration, protected Edge Function service-role usage, PayAngels signature and provider-status verification, immutable wallet ledger triggers, private sensitive buckets, Electron sandboxing, and baseline CI.
 
-The audit identified one **CRITICAL** issue and several **HIGH** issues that must be fixed or explicitly accepted before live financial and enterprise use. Local environment files also contain credential-shaped values and must be treated as compromised and rotated outside this repository. The values are not reproduced in this document.
+The historical audit identified one **CRITICAL** issue and several **HIGH** issues. The critical MoMo webhook issue is marked remediated below. Remaining launch blockers and evidence gaps are summarized in the dated status update; this document does not certify production deployment. Credential values are not reproduced here.
 
 ## 1. Current Architecture
 
@@ -75,7 +95,7 @@ Not yet proven:
 - PayAngels payment and refund flows.
 - MTN MoMo collection/disbursement flows.
 - Bank-feed provider boundaries.
-- Resend, Twilio, Arkesel/Hubtel-style messaging boundaries.
+- Resend, Twilio, and SasuSync messaging boundaries.
 - Configurable LLM provider boundary.
 - Supabase Auth, Postgres, Storage, and Edge Functions.
 
@@ -86,7 +106,8 @@ Verified: PayAngels webhook signature verification, provider re-verification, an
 - Client code uses publishable Supabase credentials.
 - Server-side provider credentials are read from Edge Function environment variables.
 - `.gitignore` excludes local env, payment env, backups, and local Supabase files.
-- Credential-bearing local files were found in the working tree. Their values are intentionally not copied here. Rotate database, payment, and any other exposed credentials immediately and verify that no such file has ever been committed.
+- A local `.env` file exists but is ignored by Git. Its values were not inspected or copied. Rotate credentials if their exposure status is uncertain, and verify remote refs, CI logs, and deployment history before treating them as safe.
+- A local Git-history path check found only `.env.example` among `.env` and `secrets/` paths in the available refs; this is not a full remote or CI secret scan.
 - Secret rotation procedures and CI secret scanning are not yet evidenced.
 
 ## 8. AI Permissions
@@ -98,7 +119,7 @@ Verified:
 
 Gaps:
 
-- A complete allowlisted tool registry with a server-side organization/resource authorization check for every tool is not proven.
+- An organization-level AI allowlist, kill switch, and server-side authorization boundary exist, but resource-level authorization for every tool is not proven.
 - Prompt-injection tests are not present.
 - PII minimization, provider retention configuration, and AI action audit completeness are not proven.
 - Arbitrary SQL must remain unavailable to AI; this requires regression tests across all AI paths.
@@ -112,9 +133,9 @@ Verified:
 
 Gaps:
 
-- MTN MoMo webhook authenticity and provider re-verification are missing.
-- Payment reconciliation side effects are not visibly enclosed in one database transaction/locking boundary.
-- Step-up authentication and approval evidence for every high-risk refund, payout, bank-account, and bulk operation are not fully proven.
+- Refund execution has a persistent database lock and resource/action-bound AAL2 step-up for organization-member refunds. Step-up coverage for every bank-account change and bulk operation is not fully proven.
+- Charge reconciliation side effects are not enclosed in one database transaction/locking boundary; concurrent processing and partial-failure recovery need evidence.
+- MTN MoMo callback authenticity/provider re-verification is documented as remediated, but production configuration and deployment remain unverified.
 
 ## 10. Storage Security
 
@@ -125,9 +146,9 @@ Verified:
 
 Risks:
 
-- `property-media` is globally public and can expose media for unlisted/deleted properties if paths are known.
-- `organization-assets` accepts public SVG uploads; SVG is an active content format and should be prohibited or sanitized before public serving.
-- Magic-byte/content inspection and malware quarantine are not proven.
+- Existing migrations make `property-media` private and limit public reads to publicly listed media. Confirm these migrations and policies are deployed.
+- Existing migrations exclude SVG from the public `organization-assets` bucket, and updated client upload paths check file signatures. Confirm the bucket configuration is deployed and review/remove any historical SVG objects.
+- Server-side malware quarantine is not proven.
 
 ## 11. Existing Audit Mechanisms
 
@@ -137,7 +158,7 @@ Risks:
 
 Risk:
 
-- The audit RPC is callable by all authenticated users and accepts caller-provided action/entity/details, so audit integrity is not yet sufficient for a defensible append-only record.
+- Existing security remediation revokes direct client execution of the free-form audit RPC and grants it only to `service_role`. Confirm this migration is deployed and that trusted audit writers are limited appropriately.
 
 ## 12. Findings
 
@@ -153,17 +174,17 @@ Risk:
 
 Remaining HIGH-adjacent items:
 
-- **Credential-bearing local env files exist.** They are ignored by Git, but presence still requires immediate rotation and verification of repository history.
-- **Step-up / break-glass** is now implemented (`privileged_step_up` + `stepUpAuthService`) but must be called from every high-risk payout/refund UI path before production sign-off.
+- **Credential rotation and complete secret-history verification remain external tasks.** A local `.env` exists, is ignored, and was not inspected; available local Git refs showed no tracked `.env` or `secrets/` paths.
+- **Step-up / break-glass** exists. Organization-member property refunds now require transaction/action-bound AAL2 step-up; coverage for every high-risk payout, bank-account change, bulk operation, and break-glass path still needs verification.
 
 ### MEDIUM
 
-- **Rate limiting fails open.** Edge Functions continue when the rate-limit RPC errors. **Updated 2026-09-01:** `_shared/rate-limit.ts` fails closed with 503; confirm production functions are deployed.
-- **Public property media may outlive listing authorization.** The bucket is public and read policy is not tied to listing visibility/lifecycle.
-- **Public organization SVG uploads create active-content risk.** Public SVG should be disallowed unless transformed to a safe raster asset.
+- **Rate limiting:** `_shared/rate-limit.ts` fails closed with 503 when the RPC errors; confirm production functions are deployed.
+- **Property media:** migrations make the bucket private and scope public reads to publicly listed media; confirm deployed state.
+- **Organization SVG:** migrations restrict public organization assets to JPEG/PNG/WebP; updated logo upload and support attachment clients validate file signatures. Confirm deployed bucket configuration and review historical objects.
 - **Payment reconciliation has distributed side effects.** Replay protection exists, but concurrent processing and partial failures need transaction/locking evidence.
 - **AI document/provider data handling.** PII redaction (`src/lib/pii-redaction.ts`) and an org-level tool allowlist/kill switch now exist; prompt-injection tests and provider retention contracts remain open.
-- **Cross-tenant security tests skip without fixtures.** `tenant-isolation.test.ts` activates when `VITE_SUPABASE_TEST_*` secrets are configured.
+- **Cross-tenant security tests skip without fixtures.** `tenant-isolation.test.ts` activates when `VITE_SUPABASE_TEST_*` secrets are configured; live RLS tests have not been run in this review.
 
 ### LOW
 
@@ -172,16 +193,17 @@ Remaining HIGH-adjacent items:
 
 ## 13. Recommended Remediation
 
-1. Rotate all credentials found in local env files; verify Git history and CI logs.
-2. Require MTN MoMo callback authentication where supported and always re-query the provider before mutating state.
+1. Establish credential exposure status and rotate any credentials that may have been exposed; verify all remote Git refs and CI logs.
+2. Verify MTN MoMo callback authentication and provider re-query behavior against the provider contract and deployed function.
 3. Replace broad KYC self-management with insert/read-own plus server/admin-controlled review updates.
 4. Restrict bank-feed connections and sync to explicit finance/owner/manager permissions.
 5. Move audit insertion behind trusted server-side routines with constrained event types and append-only controls.
 6. Make rate-limit failures closed for abuse-sensitive endpoints, with a deliberate availability exception only when documented.
-7. Prohibit public SVG uploads and classify public property media explicitly.
+7. Verify deployment of the existing SVG restrictions and property-media visibility policies; review historical public objects.
 8. Add tenant-isolation, webhook forgery/replay, privilege-escalation, storage, AI, and payment security tests.
 9. Establish and test backups, recovery, incident response, retention, CI secret/dependency scanning, and release controls.
 10. Arrange independent penetration testing before enterprise rollout.
+11. Reconcile duplicate migration versions, apply only pending migrations to the confirmed project, and verify remote migration history.
 
 ## 14. Verification Status
 

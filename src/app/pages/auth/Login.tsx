@@ -1,3 +1,4 @@
+import { isConsumerDemoEntryEnabled } from "../../../lib/consumer-sample-catalog";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Input } from "../../components/ui/Input";
@@ -15,7 +16,7 @@ import { getDesktopOAuthRedirectUrl } from "../../../lib/desktop-oauth";
 
 export function Login() {
   const { t } = useTranslation();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => isConsumerDemoEntryEnabled() ? "demo@baytmiftah.com" : "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(

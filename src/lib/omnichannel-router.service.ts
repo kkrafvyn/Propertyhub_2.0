@@ -5,7 +5,7 @@
  * presence status, urgency, and fallback rules:
  *   1. In-App Supabase Realtime Broadcast (sub-50ms if recipient is active)
  *   2. Push Notification (FCM Web/Android/iOS if backgrounded)
- *   3. SMS Gateway (Hubtel / Arkesel fallback for urgent operational notices)
+ *   3. SasuSync SMS for urgent operational notices
  *   4. WhatsApp Gateway (Property alerts / automated lead updates)
  */
 

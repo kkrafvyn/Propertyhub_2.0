@@ -6,13 +6,17 @@ export type PdfExtractOptions = {
   timeoutMs?: number;
   /** When true, fail if any page lacks readable text (lease analyzer). */
   strictPages?: boolean;
+  /** Return page numbers without text so callers can use a separate OCR path. */
+  collectScannedPages?: boolean;
 };
+export type PdfPageTextRange = { page: number; start: number; end: number };
 
 const DEFAULTS: Required<PdfExtractOptions> = {
   maxPages: 100,
   maxCharacters: 500_000,
   timeoutMs: 30_000,
   strictPages: false,
+  collectScannedPages: false,
 };
 
 export class PdfTextError extends Error {
@@ -26,7 +30,7 @@ export async function extractPdfPlainText(
   bytes: ArrayBuffer,
   onProgress: (progress: PdfExtractProgress) => void = () => {},
   options: PdfExtractOptions = {},
-): Promise<{ text: string; pageCount: number }> {
+): Promise<{ text: string; pageCount: number; scannedPages: number[]; pageRanges: PdfPageTextRange[] }> {
   const opts = { ...DEFAULTS, ...options };
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") {
     throw new PdfTextError("This file is not a readable PDF.");
@@ -53,6 +57,8 @@ export async function extractPdfPlainText(
         }
         let extractedText = "";
         let readablePages = 0;
+        const scannedPages: number[] = [];
+        const pageRanges: PdfPageTextRange[] = [];
         for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
           onProgress({
             message: `Extracting page ${pageNumber} of ${document.numPages}…`,
@@ -73,10 +79,13 @@ export async function extractPdfPlainText(
                   `Page ${pageNumber} has no readable text. Scanned pages need OCR or AI assist.`,
                 );
               }
+              if (opts.collectScannedPages) scannedPages.push(pageNumber);
             } else {
               readablePages += 1;
               if (extractedText) extractedText += "\n\n";
+              const start = extractedText.length;
               extractedText += pageText;
+              pageRanges.push({ page: pageNumber, start, end: extractedText.length });
               if (extractedText.length > opts.maxCharacters) {
                 throw new PdfTextError("This PDF contains too much text for import.");
               }
@@ -86,12 +95,12 @@ export async function extractPdfPlainText(
           }
         }
         const normalized = extractedText.replace(/\r\n?/g, "\n").trim();
-        if (!normalized.length && readablePages === 0) {
+        if (!normalized.length && readablePages === 0 && !opts.collectScannedPages) {
           throw new PdfTextError(
             "No selectable text found. This may be a scanned PDF — try AI-assisted import.",
           );
         }
-        return { text: normalized, pageCount: document.numPages };
+        return { text: normalized, pageCount: document.numPages, scannedPages, pageRanges };
       })(),
       new Promise<never>((_, reject) => {
         timeout = setTimeout(

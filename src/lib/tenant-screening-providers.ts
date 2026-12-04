@@ -26,13 +26,6 @@ export type ScreeningProviderAdapter = {
   }) => Promise<ScreeningProviderResult>;
 };
 
-function envConfigured(...keys: string[]) {
-  return keys.some((key) => {
-    const val = typeof import.meta !== 'undefined' ? (import.meta as any).env?.[key] : undefined;
-    return Boolean(val && String(val).trim());
-  });
-}
-
 /** TransUnion SmartMove adapter. Screening must run server-side once a provider
  * account and an approved API workflow are available. Never fabricate reports. */
 export const transUnionAdapter: ScreeningProviderAdapter = {
@@ -46,28 +39,19 @@ export const transUnionAdapter: ScreeningProviderAdapter = {
   },
 };
 
-/** Internal KYC adapter — routes to manual trust review until Smile KYC is wired. */
+/** In-house KYC adapter — routes identity and income checks to manual trust review. */
 export const internalKycAdapter: ScreeningProviderAdapter = {
   slug: 'ghana-trust',
   name: 'Ghana Trust Center',
   supportedChecks: ['identity', 'income'],
-  isConfigured: () => envConfigured('VITE_SMILE_PARTNER_ID'),
+  isConfigured: () => true,
   async submitCheck(input) {
     const ref = `kyc_${crypto.randomUUID().slice(0, 8)}`;
-    if (!this.isConfigured()) {
-      return {
-        provider: this.slug,
-        providerReference: ref,
-        recommendation: 'review',
-        resultSummary: `Manual trust review required for ${input.applicantName}. Connect Smile Identity for automated Ghana checks.`,
-        resultPayload: { mode: 'manual_review', checkType: input.checkType },
-      };
-    }
     return {
       provider: this.slug,
       providerReference: ref,
       recommendation: 'review',
-      resultSummary: `Identity and income verification queued for ${input.applicantName}.`,
+      resultSummary: `Identity and income verification queued for ${input.applicantName} for in-house trust review.`,
       resultPayload: { mode: 'manual_review', checkType: input.checkType },
     };
   },

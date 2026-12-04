@@ -27,7 +27,7 @@ Set these before controlled pilot. Server secrets → **Supabase Edge Function s
 | `PUBLIC_APP_URL` | Yes | `https://app.baytmiftah.com` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Already in project |
 | `INTERNAL_AUTOMATIONS_KEY` | Yes | Cron/workers |
-| `SMILE_*` | Optional | KYC when ready |
+| `OPENAI_*` or supported AI provider | Optional | AI pre-screening |
 
 Deploy functions after secrets:
 

@@ -68,6 +68,18 @@ Deno.serve(async (req) => {
       "finance:write",
     );
     if(access.role==='platform_admin')throw new HttpError(403,'Complete platform two-factor verification before issuing refunds');
+    const {data:stepUp,error:stepUpError}=await userClient
+      .from('privileged_step_up')
+      .select('id')
+      .eq('organization_id',transaction.organization_id)
+      .eq('user_id',user.id)
+      .eq('purpose','refund')
+      .eq('target_resource_id',transaction.id)
+      .eq('target_action','initiate_refund')
+      .is('revoked_at',null)
+      .gt('expires_at',new Date().toISOString())
+      .maybeSingle();
+    if(stepUpError||!stepUp)throw new HttpError(403,'Complete two-factor verification for this payment before issuing a refund');
     }
 
     if (!["success", "reversal_pending"].includes(transaction.status)) {

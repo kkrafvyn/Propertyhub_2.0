@@ -30,7 +30,16 @@ describe("SasuSync SMS and OTP contract", () => {
   it("uses SasuSync by default and does not silently route charges elsewhere", () => {
     expect(provider.smsProvider()).toBe("sasusync");
     settings.set("SMS_PROVIDER", "unknown");
-    expect(() => provider.smsProvider()).toThrow("configuration");
+    expect(() => provider.smsProvider()).toThrow("SasuSync");
+    settings.set("SMS_PROVIDER", "arkesel");
+    expect(() => provider.smsProvider()).toThrow("SasuSync");
+  });
+  it("does not call an alternate provider when Arkesel is selected", async () => {
+    settings.set("SMS_PROVIDER", "arkesel");
+    expect(() =>
+      provider.sendSms({ to: "0244123456", message: "Hello" })
+    ).toThrow("SasuSync");
+    expect(request).not.toHaveBeenCalled();
   });
   it("normalizes Ghana formats consistently and preserves international country codes", () => {
     expect(sms.normaliseSasuSyncPhone("024 412 3456")).toBe("233244123456");

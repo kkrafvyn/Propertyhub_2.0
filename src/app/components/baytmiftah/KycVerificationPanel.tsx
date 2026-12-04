@@ -547,14 +547,7 @@ export function KycVerificationPanel() {
       const submissionId = result.kyc?.submission?.id as string | undefined;
 
       if (submissionId) {
-        setSubmitPhase("Dispatching to Smile ID & AI screening engines…");
-        try {
-          // Provider routing is server-owned; do not trust the jurisdiction selected in the browser.
-          const providerEngine = result.kyc.submission.provider_engine || "internal-kyc";
-          await kycService.runProviderVerification(submissionId, providerEngine);
-        } catch (screeningError) {
-          console.warn("KYC provider verification failed; manual review will continue:", screeningError);
-        }
+        setSubmitPhase("Running in-house AI pre-screening…");
         try {
           await kycService.requestAiScreening(submissionId);
         } catch (screeningError) {

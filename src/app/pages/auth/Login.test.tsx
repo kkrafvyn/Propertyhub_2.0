@@ -35,6 +35,7 @@ function renderLogin(initialEntry = "/login?next=%2Fworkspace%3Fnext%3Dnew") {
         path: "/login",
         element: <Login />,
       },
+      { path: "/demo", element: <div>Isolated Guest Demo</div> },
       {
         path: "/workspace",
         element: <div>Workspace Landing</div>,
@@ -109,4 +110,27 @@ describe("Login", () => {
       expect(router.state.location.pathname).toBe("/app");
     });
   });
+});
+
+it.each(['ws@baytmiftah.com','demo@baytmiftah.com'])("authenticates the review account %s against the backend", async (demoEmail) => {
+  const signIn = vi.fn().mockResolvedValue(undefined);
+  useAuthMock.mockReturnValue(createAuthState({signIn}) as any);
+  renderLogin();
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Email address'), demoEmail);
+  expect(screen.getByLabelText('Password').hasAttribute('required')).toBe(true);
+  await user.type(screen.getByLabelText('Password'), 'correct-review-password');
+  await user.click(screen.getByRole('button',{name:'Continue',exact:true}));
+  expect(signIn).toHaveBeenCalledWith(demoEmail, 'correct-review-password');
+  expect(screen.queryByText('Isolated Guest Demo')).not.toBeInTheDocument();
+});
+it("continues to require authentication for ordinary accounts", async () => {
+  const signIn = vi.fn().mockResolvedValue(undefined);
+  useAuthMock.mockReturnValue(createAuthState({signIn}) as any);
+  renderLogin();
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Email address'), 'real@example.com');
+  await user.type(screen.getByLabelText('Password'), 'a-real-password');
+  await user.click(screen.getByRole('button',{name:'Continue',exact:true}));
+  expect(signIn).toHaveBeenCalledWith('real@example.com','a-real-password');
 });

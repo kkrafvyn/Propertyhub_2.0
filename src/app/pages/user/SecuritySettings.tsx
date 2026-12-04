@@ -50,7 +50,8 @@ interface SessionInfo {
 type PendingSecurityAction =
   | { kind: "factor"; id: string }
   | { kind: "session"; id: string }
-  | { kind: "all" };
+  | { kind: "all" }
+  | { kind: "delete-account" };
 
 function parseDeviceFromUserAgent(ua: string | null) {
   if (!ua) return { type: "unknown", name: "Unknown Device", icon: Globe };
@@ -395,6 +396,18 @@ export function SecuritySettingsPage() {
     await supabase.auth.signOut({ scope: "global" });
   };
 
+  const deleteOwnAccount = async () => {
+    const { data, error } = await supabase.functions.invoke("delete-own-account", { body: {} });
+    if (error || !data?.deleted) {
+      const response = (error as { context?: Response } | null)?.context;
+      const detail = response && typeof response.json === "function" ? await response.json().catch(() => null) : null;
+      throw new Error(detail?.error || error?.message || data?.error || "Unable to delete your account.");
+    }
+    await supabase.auth.signOut({ scope: "local" });
+    toast.success("Your account and profile have been deleted.");
+    navigate("/login", { replace: true });
+  };
+
   const confirmSecurityAction = async () => {
     if (!pendingAction) return;
     setActionPending(true);
@@ -406,6 +419,7 @@ export function SecuritySettingsPage() {
         if (target) await removeActivitySession(target);
       }
       if (pendingAction.kind === "all") await signOutEverywhere();
+      if (pendingAction.kind === "delete-account") await deleteOwnAccount();
       setPendingAction(null);
     } finally {
       setActionPending(false);
@@ -678,6 +692,18 @@ export function SecuritySettingsPage() {
               )}
             </div>
           </Card>
+
+          <Card className="border-destructive/30 bg-destructive/5 p-6 space-y-3 rounded-2xl">
+            <div>
+              <h2 className="font-semibold text-sm text-ink">Delete account</h2>
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                This permanently removes your BaytMiftah profile and sign-in. Completed transaction and safety records may be retained only where required by law.
+              </p>
+            </div>
+            <Button variant="destructive" size="sm" onClick={() => setPendingAction({ kind: "delete-account" })}>
+              Delete my account
+            </Button>
+          </Card>
         </div>
         <ActionDialog
           open={Boolean(pendingAction)}
@@ -687,6 +713,8 @@ export function SecuritySettingsPage() {
               ? "Disable authenticator?"
               : pendingAction?.kind === "all"
                 ? "Sign out everywhere?"
+                : pendingAction?.kind === "delete-account"
+                  ? "Delete your account permanently?"
                 : "Remove from activity list?"
           }
           description={
@@ -694,6 +722,8 @@ export function SecuritySettingsPage() {
               ? "Two-factor protection from this authenticator will be removed from your account."
               : pendingAction?.kind === "all"
                 ? String(t("securityPage.signOutConfirm"))
+                : pendingAction?.kind === "delete-account"
+                  ? "This removes your profile and sign-in immediately. This action cannot be undone. Completed transaction and safety records may be retained where required by law."
                 : pendingAction?.kind === "session" &&
                     sessions.find((row) => row.id === pendingAction.id)
                       ?.auth_session_id
@@ -705,6 +735,8 @@ export function SecuritySettingsPage() {
               ? "Disable authenticator"
               : pendingAction?.kind === "all"
                 ? "Sign out everywhere"
+                : pendingAction?.kind === "delete-account"
+                  ? "Delete my account"
                 : pendingAction?.kind === "session" &&
                     sessions.find((row) => row.id === pendingAction.id)
                       ?.auth_session_id

@@ -61,8 +61,29 @@ export const stepUpAuthService = {
     return data;
   },
 
-  async assertConfirmed(organizationId: string, userId: string, purpose: HighRiskPurpose) {
-    const session = await this.getActiveSession(organizationId, userId, purpose);
+  async assertConfirmed(
+    organizationId: string,
+    userId: string,
+    purpose: HighRiskPurpose,
+    targetResourceId?: string,
+    targetAction?: string,
+  ) {
+    let query = db
+      .from("privileged_step_up")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("user_id", userId)
+      .eq("purpose", purpose)
+      .is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString());
+    if (targetResourceId) query = query.eq("target_resource_id", targetResourceId);
+    if (targetAction) query = query.eq("target_action", targetAction);
+
+    const { data: session, error } = await query
+      .order("confirmed_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
     if (!session) {
       throw new Error(`Step-up confirmation is required for ${purpose.replace(/_/g, " ")}.`);
     }

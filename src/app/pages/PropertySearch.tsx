@@ -1,3 +1,5 @@
+import { SearchFiltersPanel, type SearchFilters } from "../components/baytmiftah/SearchFiltersPanel";
+import { isConsumerSampleCatalogEnabled } from "../../lib/consumer-sample-catalog";
 import { FullScreenPropertyMap } from "../components/consumer/FullScreenPropertyMap";
 import { parseSearchBounds } from "../../lib/consumer-discovery";
 import { parseMaximumBudget } from "../../lib/marketplace-budget";
@@ -6,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams, useLocation, useNavigationType } from "react-router";
 import { SlidersHorizontal, Grid3x3, List, Map, MapPin, Bed, Bath, X, Loader2, Bell, Heart, Search } from "lucide-react";
 import { savedPropertyService } from "../../lib/savedproperty.service";
-import { EmptyState, ErrorState } from "../components/ux";
+import { EmptyState } from "../components/ux";
 import {
   CategoryBar,
   DesktopShell,
@@ -19,7 +21,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 import { motion } from "motion/react";
-import { Sheet, SheetContent } from "../components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "../components/ui/sheet";
 import { getPropertyCoverImage } from "../../lib/property-media";
 import { listingService } from "../../lib/listing.service";
 import { normalizePropertyCategory } from "../../lib/property-category";
@@ -36,20 +38,6 @@ import { GHANA_REGIONS } from "../../lib/ghana-regions";
 
 const PAGE_SIZE = 12;
 
-type SearchFilters = {
-  priceMin: string;
-  priceMax: string;
-  bedrooms: string;
-  bathrooms: string;
-  propertyType: string;
-  listingType: string;
-  agency: string;
-  region: string;
-  sort: string;
-  verifiedOnly: boolean;
-  featuredOnly: boolean;
-  amenities: string[];
-};
 
 function buildFiltersFromSearchParams(searchParams: URLSearchParams): SearchFilters {
   return {
@@ -102,7 +90,6 @@ export function PropertySearch() {
   const [showFilters, setShowFilters] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const listingRequest = useRef(0);
   const [listings, setListings] = useState<any[]>([]);
   const [totalResults, setTotalResults] = useState(0);
@@ -219,7 +206,6 @@ export function PropertySearch() {
     const request = ++listingRequest.current;
     try {
       setLoading(true);
-      setLoadError(null);
       const activeFilters = buildFiltersFromSearchParams(searchParams);
       const queryText = searchParams.get("q") || "";
       const searchFilter = {
@@ -248,7 +234,7 @@ export function PropertySearch() {
     } catch (error) {
       if (request !== listingRequest.current) return;
       console.error("Failed to load listings:", error);
-      setLoadError(t("searchPage.loadListingsFailed"));
+      toast.error(t("searchPage.loadListingsFailed"));
     } finally {
       if (request === listingRequest.current) setLoading(false);
     }
@@ -298,6 +284,16 @@ export function PropertySearch() {
   };
 
   const handleApplyFilters = () => {
+    const minimum = parseMaximumBudget(filters.priceMin);
+    const maximum = parseMaximumBudget(filters.priceMax);
+    if ((filters.priceMin.trim() && minimum === null) || (filters.priceMax.trim() && maximum === null)) {
+      toast.error("Enter a valid, non-negative price.");
+      return;
+    }
+    if (minimum !== null && maximum !== null && minimum > maximum) {
+      toast.error("Maximum price must be at least the minimum price.");
+      return;
+    }
     const nextParams = new URLSearchParams(searchParams);
 
     nextParams.delete("amenity");
@@ -694,7 +690,7 @@ export function PropertySearch() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
               <h1 className="font-display text-xl sm:text-2xl font-bold text-ink tracking-tight truncate">{resultsTitle}</h1>
-              <p className="text-xs text-ink-muted mt-0.5">{resultSummary}</p>
+              <p className="text-xs text-ink-muted mt-0.5">{resultSummary}{isConsumerSampleCatalogEnabled() ? " · Sample homes, local preview" : ""}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0 flex-wrap">
               <label className="sr-only" htmlFor="alert-frequency">Saved search frequency</label>
@@ -726,9 +722,9 @@ export function PropertySearch() {
                     onClick={() => setViewMode(mode)}
                     aria-label={`${t("searchPage.viewMode")}: ${mode}`}
                     aria-pressed={viewMode === mode}
-                    className={`flex h-11 w-11 items-center justify-center rounded-lg transition-all duration-150 ${
+                    className={`p-1.5 rounded-lg transition-all duration-150 ${
                       viewMode === mode
-                        ? "bg-primary text-primary-foreground shadow-sm"
+                        ? "bg-primary text-white shadow-sm"
                         : "text-ink-secondary hover:text-ink hover:bg-surface-hover"
                     }`}
                   >
@@ -737,7 +733,7 @@ export function PropertySearch() {
                 ))}
               </div>
               {!isDesktop ? (
-                <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)} className="gap-1.5 text-xs">
+                <Button variant="outline" size="sm" onClick={() => { setFilters(buildFiltersFromSearchParams(searchParams)); setShowFilters(true); }} className="gap-1.5 text-xs">
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   {t("searchPage.filters")}
                 </Button>
@@ -766,7 +762,7 @@ export function PropertySearch() {
                   }}
                   className={`px-3 py-1 rounded-full text-xs font-semibold transition-all duration-150 ${
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
+                      ? "bg-primary text-white shadow-sm"
                       : "bg-surface border border-surface-border text-ink-secondary hover:text-ink hover:border-primary/30"
                   }`}
                 >
@@ -836,24 +832,24 @@ export function PropertySearch() {
               />
             </aside>
           ) : (
-            <Sheet open={showFilters} onOpenChange={setShowFilters}>
-              <SheetContent side="left" className="marketplace-filter-sheet w-full max-w-sm overflow-y-auto p-0">
+            <Sheet open={showFilters} onOpenChange={(open) => { setShowFilters(open); if (!open) setFilters(buildFiltersFromSearchParams(searchParams)); }}>
+              <SheetContent side="bottom" className="marketplace-filter-sheet w-full gap-0 p-0">
+                <SheetTitle className="sr-only">{t("searchPage.filters")}</SheetTitle>
+                <SheetDescription className="sr-only">Choose your budget, property type, and amenities, then apply filters.</SheetDescription>
                 <SearchFiltersPanel
                   filters={filters}
                   setFilters={setFilters}
                   onApply={handleApplyFilters}
                   onClear={clearFilters}
-                  onClose={() => setShowFilters(false)}
+                  onClose={() => { setFilters(buildFiltersFromSearchParams(searchParams)); setShowFilters(false); }}
                 />
               </SheetContent>
             </Sheet>
           )}
 
           {/* Properties Grid/List */}
-          <div className="flex-1">
-            {loadError ? (
-              <ErrorState message={loadError} onRetry={() => void loadListings()} />
-            ) : loading ? (
+          <div className="min-w-0 flex-1">
+            {loading ? (
               <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <ListingCardSkeleton key={i} />
@@ -1027,239 +1023,4 @@ function filterChipClass(active: boolean) {
   return `flex-1 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
     active ? "bg-brand-forest text-white" : "bg-surface-subtle text-ink hover:bg-surface-hover"
   }`;
-}
-
-type SearchFiltersPanelProps = {
-  filters: SearchFilters;
-  setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
-  onApply: () => void;
-  onClear: () => void;
-  onClose?: () => void;
-};
-
-function SearchFiltersPanel({
-  filters,
-  setFilters,
-  onApply,
-  onClear,
-  onClose,
-}: SearchFiltersPanelProps) {
-  const { t } = useTranslation();
-
-  return (
-    <Card className="desktop-filters-panel sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto p-0 border-surface-border/80 shadow-lg">
-      {/* Filter panel header */}
-      <div className="sticky top-0 z-10 flex items-center justify-between p-5 border-b border-surface-border bg-surface/90 backdrop-blur-md rounded-t-2xl">
-        <div>
-          <h3 className="text-sm font-black text-ink uppercase tracking-wide">{t("searchPage.filters")}</h3>
-          <p className="text-xs text-ink-muted mt-0.5">Refine your property search</p>
-        </div>
-        {onClose ? (
-          <button
-            onClick={onClose}
-            className="rounded-xl p-2 transition-colors hover:bg-surface-hover border border-transparent hover:border-surface-border"
-            type="button"
-            aria-label={t("searchPage.closeFilters")}
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : null}
-      </div>
-      <div className="p-5 space-y-5">
-        <div>
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]">{t("searchPage.listingType")}</label>
-          <div className="grid grid-cols-2 gap-1.5">
-            {(
-              [
-                ["rental", "rent"],
-                ["sale", "buy"],
-                ["lease", "lease"],
-                ["short_stay", "stay"],
-              ] as const
-            ).map(([value, labelKey]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setFilters({ ...filters, listingType: value })}
-                className={`rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
-                  filters.listingType === value
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
-                }`}
-              >
-                {t(`searchPage.${labelKey}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="border-t border-surface-border pt-5">
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]" htmlFor="region-filter">
-            {t("searchPage.region")}
-          </label>
-          <NativeSelectControl
-            id="region-filter"
-            value={filters.region || "all"}
-            onChange={(e) => setFilters({ ...filters, region: e.target.value })}
-            className="w-full rounded-xl border border-surface-border bg-surface-subtle px-3 py-2.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition"
-          >
-            <option value="all">{t("searchPage.allRegions")}</option>
-            {GHANA_REGIONS.map((region) => (
-              <option key={region.code} value={region.code}>
-                {region.label}
-              </option>
-            ))}
-          </NativeSelectControl>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]" htmlFor="sort-filter">
-            {t("searchPage.sortBy")}
-          </label>
-          <NativeSelectControl
-            id="sort-filter"
-            value={filters.sort || "newest"}
-            onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
-            className="w-full rounded-xl border border-surface-border bg-surface-subtle px-3 py-2.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition"
-          >
-            <option value="newest">{t("searchPage.newest")}</option>
-            <option value="price_asc">{t("searchPage.priceAsc")}</option>
-            <option value="price_desc">{t("searchPage.priceDesc")}</option>
-            <option value="featured">{t("searchPage.featured")}</option>
-          </NativeSelectControl>
-        </div>
-
-        <fieldset className="border-t border-surface-border pt-5">
-          <legend className="pt-4 text-xs font-semibold text-ink">Amenities</legend>
-          <p className="mt-1 text-xs text-ink-muted">Only properties that explicitly list these features.</p>
-          {[["parking", "Parking"], ["furnished", "Furnished"], ["pets allowed", "Pets allowed"]].map(([value, label]) => <label key={value} className="flex min-h-11 items-center gap-3 text-sm text-ink">
-            <input type="checkbox" checked={filters.amenities.includes(value)} onChange={(event) => setFilters({ ...filters, amenities: event.target.checked ? [...filters.amenities, value] : filters.amenities.filter((item) => item !== value) })} />{label}
-          </label>)}
-        </fieldset>
-        <div className="border-t border-surface-border pt-5 space-y-2.5">
-          <label className="block text-xs font-black text-ink-muted uppercase tracking-[0.12em] mb-2">Quick Filters</label>
-          <label className="flex items-center gap-3 text-xs text-ink cursor-pointer group">
-            <div className={`w-8 h-4.5 rounded-full border-2 transition-all flex items-center px-0.5 ${
-              filters.verifiedOnly ? "bg-emerald-500 border-emerald-500" : "border-surface-border bg-surface-subtle"
-            }`}>
-              <div className={`w-3 h-3 rounded-full bg-white shadow transition-all ${
-                filters.verifiedOnly ? "translate-x-3.5" : "translate-x-0"
-              }`} />
-            </div>
-            <input
-              type="checkbox"
-              checked={filters.verifiedOnly}
-              onChange={(event) => setFilters({ ...filters, verifiedOnly: event.target.checked })}
-              className="sr-only"
-            />
-            <span className="group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{t("searchPage.verifiedOnly")}</span>
-          </label>
-          <label className="flex items-center gap-3 text-xs text-ink cursor-pointer group">
-            <div className={`w-8 h-4.5 rounded-full border-2 transition-all flex items-center px-0.5 ${
-              filters.featuredOnly ? "bg-amber-500 border-amber-500" : "border-surface-border bg-surface-subtle"
-            }`}>
-              <div className={`w-3 h-3 rounded-full bg-white shadow transition-all ${
-                filters.featuredOnly ? "translate-x-3.5" : "translate-x-0"
-              }`} />
-            </div>
-            <input
-              type="checkbox"
-              checked={filters.featuredOnly}
-              onChange={(event) => setFilters({ ...filters, featuredOnly: event.target.checked })}
-              className="sr-only"
-            />
-            <span className="group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">{t("searchPage.featuredOnly")}</span>
-          </label>
-        </div>
-
-        <div className="border-t border-surface-border pt-5">
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]">{t("searchPage.priceRange")}</label>
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              placeholder={t("searchPage.min")}
-              value={filters.priceMin}
-              onChange={(e) => setFilters({ ...filters, priceMin: e.target.value })}
-              className="text-xs"
-            />
-            <Input
-              type="number"
-              placeholder={t("searchPage.max")}
-              value={filters.priceMax}
-              onChange={(e) => setFilters({ ...filters, priceMax: e.target.value })}
-              className="text-xs"
-            />
-          </div>
-        </div>
-
-        <div className="border-t border-surface-border pt-5">
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]" htmlFor="property-type-filter">
-            {t("searchPage.propertyType")}
-          </label>
-          <NativeSelectControl
-            id="property-type-filter"
-            value={filters.propertyType}
-            onChange={(e) => setFilters({ ...filters, propertyType: e.target.value })}
-            className="w-full rounded-xl border border-surface-border bg-surface-subtle px-3 py-2.5 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition"
-          >
-            <option value="all">{t("searchPage.allTypes")}</option>
-            <option value="apartment">{t("searchPage.propertyTypes.apartment")}</option>
-            <option value="house">{t("searchPage.propertyTypes.house")}</option>
-            <option value="office">{t("searchPage.propertyTypes.office")}</option>
-            <option value="commercial">{t("searchPage.propertyTypes.commercial")}</option>
-            <option value="land">{t("searchPage.propertyTypes.land")}</option>
-          </NativeSelectControl>
-        </div>
-
-        <div className="border-t border-surface-border pt-5">
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]">{t("searchPage.bedrooms")}</label>
-          <div className="grid grid-cols-5 gap-1.5">
-            {["Any", "1", "2", "3", "4+"].map((bed) => (
-              <button
-                key={bed}
-                type="button"
-                onClick={() => setFilters({ ...filters, bedrooms: bed === "Any" ? "" : bed })}
-                className={`rounded-xl px-2 py-2 text-xs font-semibold transition-all ${
-                  (filters.bedrooms || "Any") === bed
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
-                }`}
-              >
-                {bed === "Any" ? t("filters.any") : bed}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="border-t border-surface-border pt-5">
-          <label className="mb-2 block text-xs font-black text-ink-muted uppercase tracking-[0.12em]">{t("searchPage.bathrooms")}</label>
-          <div className="grid grid-cols-5 gap-1.5">
-            {["Any", "1", "2", "3", "4+"].map((bath) => (
-              <button
-                key={bath}
-                type="button"
-                onClick={() => setFilters({ ...filters, bathrooms: bath === "Any" ? "" : bath })}
-                className={`rounded-xl px-2 py-2 text-xs font-semibold transition-all ${
-                  (filters.bathrooms || "Any") === bath
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-surface-subtle text-ink-secondary hover:bg-surface-hover hover:text-ink border border-transparent hover:border-surface-border"
-                }`}
-              >
-                {bath === "Any" ? t("filters.any") : bath}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sticky bottom-0 z-10 -mx-5 border-t border-surface-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2">
-          <Button className="w-full text-xs" size="lg" onClick={onApply}>
-            {t("searchPage.applyFilters")}
-          </Button>
-          <Button variant="outline" className="w-full text-xs" size="sm" onClick={onClear}>
-            {t("searchPage.clearFilters")}
-          </Button>
-        </div>
-      </div>
-    </Card>
-  );
 }

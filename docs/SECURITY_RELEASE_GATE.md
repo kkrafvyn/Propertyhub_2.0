@@ -51,7 +51,7 @@ All LLM / tool calls must:
 
 Edge Functions using this pattern today: `ai-assistant`, `kyc-ai-screen`, `parse-search-query`.
 
-KYC provider webhooks (`kyc-smile-webhook`) verify HMAC signatures before mutating `kyc_submissions`.
+External KYC provider webhooks are disabled; the in-house KYC path uses AI pre-screening followed by authorized human review.
 
 ## Tenant isolation
 

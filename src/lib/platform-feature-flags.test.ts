@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { parsePlatformFeatureFlags, PLATFORM_FEATURE_SETTING_KEYS } from "./platform-feature-flags";
 
 describe("parsePlatformFeatureFlags", () => {
-  it("defaults features to enabled when unset", () => {
+  it("defaults WhatsApp off while keeping other features enabled", () => {
     expect(parsePlatformFeatureFlags({})).toEqual({
-      whatsapp: true,
+      whatsapp: false,
       voiceCalls: true,
       videoCalls: true,
       aiAssistant: true,

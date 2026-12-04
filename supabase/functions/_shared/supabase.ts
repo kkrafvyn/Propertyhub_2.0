@@ -85,5 +85,18 @@ export async function requireAuthenticatedUser(authHeader: string | null) {
     throw new HttpError(403, "Account access has been revoked or could not be verified");
   }
 
-  return { user, userClient };
+  let aal: string | null = null;
+  try {
+    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const payload = token.split(".")[1];
+    if (payload) {
+      const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const decoded = atob(normalized.padEnd(normalized.length + (4 - normalized.length % 4) % 4, "="));
+      aal = (JSON.parse(decoded) as { aal?: unknown }).aal === "aal2" ? "aal2" : "aal1";
+    }
+  } catch {
+    aal = null;
+  }
+
+  return { user, userClient, aal };
 }

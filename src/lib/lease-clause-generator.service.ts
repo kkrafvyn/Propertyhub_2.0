@@ -1,6 +1,7 @@
 import { buildPropertyComplianceSnapshot, type PropertyLocationInput } from "./property-country-context.service";
 import { formatMoneyMajor } from "./currency-format";
 import { getSubdivisionClauseAddendum } from "./country-rules/subdivision-clause-addenda";
+import { clientIntegrations } from "./integrations";
 
 export type LeaseScheduleInput = {
   property: PropertyLocationInput & {
@@ -43,7 +44,9 @@ export function generateLeaseSchedule(input: LeaseScheduleInput): GeneratedLease
   const addendum = getSubdivisionClauseAddendum(jurisdictionId, subdivisionCode);
   const lease = context.pack.leaseRules;
   const currency = input.currency || context.currency;
-  const paymentRail = `PayAngels (${currency})`;
+  const paymentRail = clientIntegrations.payangels.checkoutReady
+    ? `${currency} via PayAngels`
+    : `${currency} — payment method to be agreed by the parties`;
   const warnings: string[] = [];
 
   if (lease.rentControlApplies) {
@@ -98,7 +101,7 @@ export function generateLeaseSchedule(input: LeaseScheduleInput): GeneratedLease
     "## Term & rent",
     `- **Commencement:** ${input.startDate || "[start date]"}`,
     `- **Term:** ${input.termMonths || 12} months`,
-    `- **Rent:** ${rentLine} per month, payable via PayAngels`,
+    `- **Rent:** ${rentLine} per month`,
     ...(lease.maxAdvanceRentMonths != null
       ? [`- **Advance rent:** Not to exceed ${lease.maxAdvanceRentMonths} months (statutory cap)`]
       : []),

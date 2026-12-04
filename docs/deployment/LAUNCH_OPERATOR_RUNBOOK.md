@@ -44,7 +44,7 @@ npm run supabase:audit:edge
 
 ## 5. Secrets & CI (summary)
 
-- Supabase secrets: service role, PayAngels, Resend, Prembly (if live KYC)
+- Supabase secrets: service role, PayAngels, Resend
 - GitHub: `npm run ops:sync-github-secrets` for backup/ops keys
 - Re-run `npm run production:check` (honest launch gate) vs `npm run production:check:repo` (merge gate)
 

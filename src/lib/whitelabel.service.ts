@@ -1,5 +1,11 @@
 import { supabase } from './supabase'
-import { sanitizeCssColor, sanitizeWhitelabelCss } from './security/upload-validation'
+import {
+  getSafeUploadExtension,
+  sanitizeCssColor,
+  sanitizeWhitelabelCss,
+  validateClientUpload,
+  validateFileSignature,
+} from './security/upload-validation'
 
 export const whitelabelService = {
   // Get organization branding
@@ -42,11 +48,14 @@ export const whitelabelService = {
 
   // Upload organization logo
   async uploadLogo(organizationId: string, file: File) {
-    const fileName = `${organizationId}/logo-${Date.now()}.${file.name.split('.').pop()}`
+    validateClientUpload({ file, maxBytes: 2 * 1024 * 1024 });
+    await validateFileSignature(file);
+    const extension = getSafeUploadExtension(file);
+    const fileName = `${organizationId}/logo-${Date.now()}.${extension}`
     
     const { data, error } = await supabase.storage
       .from('organization-assets')
-      .upload(fileName, file, { upsert: true })
+      .upload(fileName, file, { upsert: true, contentType: file.type })
     
     if (error) throw error
     

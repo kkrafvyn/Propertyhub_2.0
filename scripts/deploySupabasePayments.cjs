@@ -32,6 +32,7 @@ const EDGE_FUNCTIONS = [
   { name: "platform-health" },
   { name: "send-whatsapp" },
   { name: "whatsapp-webhook", noVerifyJwt: true },
+  // Deploy disabled 410 handlers so previously deployed provider routes stay closed.
   { name: "kyc-smile-verify" },
   { name: "kyc-smile-webhook", noVerifyJwt: true },
   { name: "kyc-prembly-session" },

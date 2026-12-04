@@ -18,8 +18,10 @@ import { toast } from "sonner";
 import { ghanaMarketService } from "../../../lib/ghana-market.service";
 import { paymentService } from "../../../lib/payment.service";
 import { escrowService } from "../../../lib/escrow.service";
+import { stepUpAuthService } from "../../../lib/step-up-auth.service";
 import type { Database } from "../../../lib/database.types";
 import type { MemberRole } from "../../../lib/workspace";
+import { useAuth } from "../../context/AuthContext";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
@@ -182,6 +184,7 @@ export function WorkspacePayments({
   organization,
   currentRole,
 }: WorkspacePaymentsProps) {
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
@@ -457,6 +460,17 @@ export function WorkspacePayments({
 
     try {
       setRefundingPaymentId(refundDraftPayment.id);
+      if (!user?.id) {
+        throw new Error("Sign in again before requesting a refund.");
+      }
+      await stepUpAuthService.confirm({
+        organizationId: organization.id,
+        userId: user.id,
+        purpose: "refund",
+        reason: trimmedReason,
+        targetResourceId: refundDraftPayment.id,
+        targetAction: "initiate_refund",
+      });
       const result = await paymentService.initiatePropertyRefund({
         transactionId: refundDraftPayment.id,
         amount: refundAmount.trim() ? refundAmount.trim() : null,
@@ -481,7 +495,11 @@ export function WorkspacePayments({
       resetRefundDialog();
     } catch (error) {
       console.error("Failed to initiate refund:", error);
-      toast.error("We couldn't start that refund right now.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "We couldn't start that refund right now.",
+      );
     } finally {
       setRefundingPaymentId(null);
     }

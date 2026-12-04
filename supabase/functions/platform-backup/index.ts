@@ -185,7 +185,10 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    const { user } = await requireAuthenticatedUser(authHeader);
+    const { user, aal } = await requireAuthenticatedUser(authHeader);
+    if (aal !== "aal2") {
+      throw new HttpError(403, "AAL2 step-up authentication is required for platform backups");
+    }
     const admin = createAdminClient();
 
     if (!(await canManageBackups(admin, user.id))) {

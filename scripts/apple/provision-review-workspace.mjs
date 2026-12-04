@@ -13,7 +13,7 @@ let fixture;
 try { fixture=JSON.parse(await fs.readFile(file,'utf8')); } catch(e) { if(e.code!=='ENOENT')throw e; }
 const checked=({data,error})=>{if(error)throw error;return data;};
 if(!fixture){
- const email='app-review-workspace@baytmiftah.com';
+ const email='ws@baytmiftah.com';
  const slug='app-review-demo';
  const existing=checked(await admin.from('users').select('id').eq('email',email).maybeSingle());
  const password='Review!'+crypto.randomBytes(18).toString('base64url');

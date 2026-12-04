@@ -42,7 +42,7 @@ for (const [variant, android, color] of [['consumer','android','#123C32'],['work
   for (const [density,size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]) {
     const dir = `${android}/app/src/main/res/mipmap-${density}`;
     for (const name of ['ic_launcher','ic_launcher_round']) {
-      await sharp(source).resize(size,size).png().toFile(`${dir}/${name}.png`);
+      await sharp(Buffer.from(opaque)).resize(size,size).png().toFile(`${dir}/${name}.png`);
     }
     await sharp(Buffer.from(foreground)).resize(size*108/48,size*108/48).png().toFile(`${dir}/ic_launcher_foreground.png`);
   }

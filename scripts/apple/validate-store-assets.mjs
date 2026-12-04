@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import ffprobe from "@ffprobe-installer/ffprobe";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
@@ -24,26 +25,23 @@ const ICON = 1024;
 
 /** @param {string} file */
 function imageSize(file) {
-  const out = execFileSync(
-    `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 ${JSON.stringify(file)}`,
-    { encoding: "utf8", shell: true },
-  ).trim();
+  const out = execFileSync(ffprobe.path,
+    ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file],
+    { encoding: "utf8" }).trim();
   const [w, h] = out.split(",").map(Number);
   return { w, h };
 }
 
 /** @param {string} file */
 function videoInfo(file) {
-  const wh = execFileSync(
-    `ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 ${JSON.stringify(file)}`,
-    { encoding: "utf8", shell: true },
-  ).trim();
+  const wh = execFileSync(ffprobe.path,
+    ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", file],
+    { encoding: "utf8" }).trim();
   const [w, h] = wh.split(",").map(Number);
   const duration = Number(
-    execFileSync(
-      `ffprobe -v error -show_entries format=duration -of csv=p=0 ${JSON.stringify(file)}`,
-      { encoding: "utf8", shell: true },
-    ).trim(),
+    execFileSync(ffprobe.path,
+      ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file],
+      { encoding: "utf8" }).trim(),
   );
   return { w, h, duration, size: statSync(file).size };
 }
@@ -95,7 +93,7 @@ function validateVariant(variant) {
 
   const preview = path.join(base, "app-preview.mp4");
   if (!existsSync(preview)) {
-    errors.push(`${variant}: missing app-preview.mp4 (optional but recommended)`);
+    console.log(`${variant}: no optional app preview; screenshots-only submission.`);
   } else {
     const { w, h, duration, size } = videoInfo(preview);
     if (w !== PREVIEW_W || h !== PREVIEW_H) {

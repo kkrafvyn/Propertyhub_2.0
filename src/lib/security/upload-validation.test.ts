@@ -28,6 +28,10 @@ describe("upload validation", () => {
     expect(() => validateClientUpload({ file: file("document.pdf", "application/pdf"), maxBytes: 100 })).toThrow();
   });
 
+  it("rejects SVG files for public organization branding", () => {
+    expect(() => validateClientUpload({ file: file("logo.svg", "image/svg+xml"), maxBytes: 100 })).toThrow();
+  });
+
   it("rejects external and traversal storage paths", () => {
     expect(validateStoragePath("tenant-a/property/photo.jpg")).toBe("tenant-a/property/photo.jpg");
     expect(() => validateStoragePath("https://attacker.example/file.jpg")).toThrow();

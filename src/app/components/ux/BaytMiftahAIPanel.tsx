@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Sparkles, X, ArrowRight, Bot } from "lucide-react";
+import { Sparkles, X, ArrowRight, Bot, Paperclip } from "lucide-react";
 import { Button } from "../ui/Button";
 import { DegradedModeBanner } from "./DegradedModeBanner";
 import { Input } from "../ui/Input";
 import { Badge } from "../ui/badge";
 import {
   aiAssistantService,
+  MAX_DOCUMENT_OCR_PAGES,
+  transcribeScannedDocumentPages,
+  type AiDocumentTask,
   type AiResponseMode,
   type AiSource,
 } from "../../../lib/ai-assistant.service";
 import { clientIntegrations } from "../../../lib/integrations";
 import { AI_PANEL_OPEN_EVENT } from "../../lib/baytmiftah/ai-panel";
 import { WorkspaceAiAllowance } from "../workspace/WorkspaceAiAllowance";
+import {
+  extractLeaseDocument,
+  LEASE_DOCUMENT_ACCEPT,
+  LEASE_DOCUMENT_LIMITS,
+  type ExtractedLeaseDocument,
+} from "../../../lib/lease-document-extraction";
 
 export type AIContext =
   | "consumer"
@@ -129,7 +138,14 @@ export function BaytMiftahAIPanel({
   const [loading, setLoading] = useState(false);
   const [source, setSource] = useState<AiSource | null>(null);
   const [responseMode, setResponseMode] = useState<AiResponseMode | null>(null);
+  const [attachedDocuments, setAttachedDocuments] = useState<ExtractedLeaseDocument[]>([]);
+  const [documentTask, setDocumentTask] = useState<AiDocumentTask>("review");
+  const [documentConsent, setDocumentConsent] = useState(false);
+  const [extractingDocument, setExtractingDocument] = useState(false);
+  const [ocrTranscripts, setOcrTranscripts] = useState<Record<string, string>>({});
+  const [ocrProgress, setOcrProgress] = useState({ completed: 0, total: 0, running: false });
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const smartMode = clientIntegrations.ai.enhanced;
   const providerLabel =
@@ -229,24 +245,103 @@ export function BaytMiftahAIPanel({
     ]);
   };
 
+  const handleDocumentSelection = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const selectedFiles = Array.from(files);
+    if (attachedDocuments.length + selectedFiles.length > 3) {
+      appendMessage("assistant", "You can attach up to three documents at a time.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setExtractingDocument(true);
+
+    try {
+      const extracted = await Promise.all(selectedFiles.map((file) => extractLeaseDocument(file)));
+      const nextDocuments = [...attachedDocuments, ...extracted];
+      if (nextDocuments.reduce((total, document) => total + document.extractedText.length, 0) > 100_000) {
+        throw new Error("The attached documents exceed the 100,000-character AI limit.");
+      }
+      const totalOcrPages = nextDocuments.reduce((total, document) => total + (document.ocrImages?.length || 0), 0);
+      const totalOcrImageCharacters = nextDocuments.reduce(
+        (total, document) => total + (document.ocrImages || []).reduce((imageTotal, image) => imageTotal + image.dataUrl.length, 0),
+        0,
+      );
+      if (totalOcrPages > MAX_DOCUMENT_OCR_PAGES || totalOcrImageCharacters > 15_000_000) {
+        throw new Error(`Scanned-document OCR is limited to ${MAX_DOCUMENT_OCR_PAGES} pages and 15 MB of prepared page images per upload.`);
+      }
+      setAttachedDocuments(nextDocuments);
+      setDocumentConsent(false);
+      setOcrTranscripts({});
+    } catch (error) {
+      appendMessage("assistant", error instanceof Error ? error.message : "The document could not be read.");
+    } finally {
+      setExtractingDocument(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
   const handleAsk = async (preset?: string) => {
     const nextQuery = (preset ?? query).trim();
-    if (!nextQuery || loading) return;
+    if ((!nextQuery && !attachedDocuments.length) || loading || extractingDocument) return;
+    if (attachedDocuments.length && !documentConsent) {
+      appendMessage("assistant", "Please confirm that you want to send the extracted document text to the configured AI provider.");
+      return;
+    }
+    if (documentTask === "compare" && attachedDocuments.length < 2) {
+      appendMessage("assistant", "Attach at least two documents to compare them.");
+      return;
+    }
+    if (documentTask !== "compare" && attachedDocuments.length > 1) {
+      appendMessage("assistant", "Choose Compare documents to process multiple files.");
+      return;
+    }
 
     setQuery("");
-    appendMessage("user", nextQuery);
+    const instruction = nextQuery || "Review this document, complete everything that can be determined, and list every field or fact that is missing.";
+    appendMessage("user", attachedDocuments.length ? `📎 ${attachedDocuments.map((document) => document.source.fileName).join(", ")}\n${instruction}` : instruction);
 
     try {
       setLoading(true);
 
+      const ocrDocuments = attachedDocuments
+        .filter((document) => document.ocrImages?.length)
+        .map((document) => ({
+          title: document.title,
+          sha256: document.source.sha256,
+          images: document.ocrImages || [],
+        }));
+      let recognizedText = new Map<string, string>();
+      if (ocrDocuments.length) {
+        const totalOcrPages = ocrDocuments.reduce((total, document) => total + document.images.length, 0);
+        setOcrProgress({ completed: 0, total: totalOcrPages, running: true });
+        const transcripts = await transcribeScannedDocumentPages({
+          documents: ocrDocuments,
+          organizationId: workspaceOrganizationId,
+          completedPages: ocrTranscripts,
+          onPageTranscribed: (key, text) => setOcrTranscripts((current) => ({ ...current, [key]: text })),
+          onProgress: (completed, total) => setOcrProgress({ completed, total, running: true }),
+        });
+        recognizedText = new Map(transcripts.map((document) => [document.sha256, document.text]));
+      }
+      const documentsForTask = attachedDocuments.map((document) => ({
+        title: document.title,
+        content: [document.extractedText, recognizedText.get(document.source.sha256) || ""].filter(Boolean).join("\n\n"),
+        pageCount: document.source.pageCount,
+      }));
+      if (documentsForTask.some((document) => document.content.length > 100_000)) {
+        throw new Error("The OCR output exceeds the 100,000-character AI limit. Remove pages or use a smaller document.");
+      }
       const assistantRes = await aiAssistantService.askAssistant({
-        message: nextQuery,
+        message: instruction,
         context: resolvedContext,
         organizationId: workspaceOrganizationId,
         history: messages.map((message) => ({
           role: message.role,
           content: message.text,
         })),
+        documentTask,
+        documentConsent,
+        documents: documentsForTask,
       });
 
       setSource(assistantRes.source);
@@ -256,8 +351,15 @@ export function BaytMiftahAIPanel({
         assistantRes.answer,
         assistantRes.responseMode,
       );
+      setAttachedDocuments([]);
+      setDocumentConsent(false);
+      setOcrTranscripts({});
+      setOcrProgress({ completed: 0, total: 0, running: false });
+    } catch (error) {
+      appendMessage("assistant", error instanceof Error ? error.message : "The AI could not process that request.");
     } finally {
       setLoading(false);
+      setOcrProgress((current) => ({ ...current, running: false }));
     }
   };
 
@@ -370,6 +472,18 @@ export function BaytMiftahAIPanel({
                 </div>
               </div>
             ))}
+            {ocrProgress.total > 0 && (
+              <p className="text-[10px] text-ink-secondary" aria-live="polite">
+                {ocrProgress.running
+                  ? `Reading scanned pages ${ocrProgress.completed}/${ocrProgress.total}. Completed pages stay available if you need to retry.`
+                  : `Scanned pages ready for OCR: ${ocrProgress.total}.`}
+              </p>
+            )}
+            {attachedDocuments.some((document) => document.omittedOcrPages) && (
+              <p className="text-[10px] text-amber-700">
+                Some scanned pages could not be prepared and will not be analyzed.
+              </p>
+            )}
 
             {loading ? (
               <div className="flex items-center gap-2 text-xs text-ink-secondary bg-surface p-2.5 rounded-xl w-fit border border-surface-border">
@@ -401,12 +515,100 @@ export function BaytMiftahAIPanel({
               </div>
             ) : null}
 
+            {attachedDocuments.length ? (
+              <div className="mb-2 space-y-2 rounded-lg border border-surface-border bg-surface-subtle px-2.5 py-2">
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span>Documents ({attachedDocuments.length}/3)</span>
+                  <button
+                    type="button"
+                    className="font-normal text-ink-secondary underline"
+                    onClick={() => {
+                      setAttachedDocuments([]);
+                      setDocumentConsent(false);
+                      setOcrTranscripts({});
+                      setOcrProgress({ completed: 0, total: 0, running: false });
+                    }}
+                  >
+                    Remove all
+                  </button>
+                </div>
+                {attachedDocuments.map((document, index) => (
+                  <div key={`${document.source.sha256}-${index}`} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate">
+                      📎 {document.source.fileName}
+                      {document.ocrImages?.length
+                          ? ` · scanned pages ${document.ocrImages.map((image) => image.page).join(", ")} of ${document.source.pageCount}`
+                        : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-md p-1 text-ink-secondary hover:bg-surface hover:text-ink"
+                      onClick={() => {
+                        setAttachedDocuments((current) => current.filter((_, itemIndex) => itemIndex !== index));
+                        setDocumentConsent(false);
+                        setOcrTranscripts({});
+                        setOcrProgress({ completed: 0, total: 0, running: false });
+                      }}
+                      aria-label={`Remove ${document.source.fileName}`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                <label className="flex cursor-pointer items-start gap-2 border-t border-surface-border pt-2 text-[10px] leading-relaxed text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    checked={documentConsent}
+                    onChange={(event) => setDocumentConsent(event.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>I agree to send extracted text and any scanned-page images to the configured AI provider. Provider data-handling terms apply; the app does not retain these attachments.</span>
+                </label>
+              </div>
+            ) : null}
+
             <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={LEASE_DOCUMENT_ACCEPT}
+                multiple
+                className="hidden"
+                onChange={(event) => void handleDocumentSelection(event.target.files)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading || extractingDocument}
+                size="sm"
+                className="h-9 w-9 shrink-0 px-0"
+                title={`Attach PDF, DOCX, TXT, or Markdown · up to ${LEASE_DOCUMENT_LIMITS.maxBytes / (1024 * 1024)} MB each`}
+                aria-label="Attach document"
+              >
+                <Paperclip className="h-4 w-4" />
+              </Button>
+              <select
+                value={documentTask}
+                onChange={(event) => setDocumentTask(event.target.value as AiDocumentTask)}
+                disabled={!attachedDocuments.length || loading || extractingDocument}
+                aria-label="Document task"
+                className="h-9 max-w-28 rounded-lg border border-surface-border bg-surface px-2 text-[10px] text-ink"
+              >
+                <option value="review">Review</option>
+                <option value="summarize">Summarize</option>
+                <option value="extract_fields">Extract</option>
+                <option value="compare">Compare</option>
+                <option value="lease_draft">Lease draft</option>
+                <option value="listing_draft">Listing draft</option>
+                <option value="maintenance_draft">Maintenance</option>
+                <option value="bank_statement_draft">Bank statement</option>
+              </select>
               <Input
                 ref={inputRef}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={copy.placeholder}
+                placeholder={attachedDocuments.length ? "Tell the AI what to do with these docs" : copy.placeholder}
                 aria-label="Ask BaytMiftah Assistant"
                 className="bg-surface text-ink text-xs h-9"
                 onKeyDown={(event) => {
@@ -415,7 +617,7 @@ export function BaytMiftahAIPanel({
               />
               <Button
                 onClick={() => void handleAsk()}
-                disabled={loading || !query.trim()}
+                disabled={loading || extractingDocument || (!query.trim() && !attachedDocuments.length) || (attachedDocuments.length > 0 && !documentConsent)}
                 size="sm"
                 className="h-9 px-3 shrink-0 bg-brand-forest dark:bg-primary text-primary-foreground font-bold"
               >

@@ -1,3 +1,4 @@
+import { isConsumerSampleCatalogEnabled } from "../../lib/consumer-sample-catalog";
 import { ListingFreshness } from "../components/consumer/ListingFreshness";
 import { DocumentChecklist } from "../components/consumer/DocumentChecklist";
 import { PropertyCostSummary } from "../components/baytmiftah/PropertyCostSummary";
@@ -188,11 +189,11 @@ export function PropertyDetail() {
         setLoading(true);
         const listingData = await listingService.getListingById(id);
         setListing(listingData);
-        trackRecentlyViewed(id);
+        if (!isConsumerSampleCatalogEnabled()) trackRecentlyViewed(id);
 
         const [similar, services] = await Promise.all([
           listingService.getSimilarListings(id, 4),
-          listingData.property?.id
+          listingData.property?.id && !isConsumerSampleCatalogEnabled()
             ? geointelligenceService.getNearbyServices(listingData.property.id).catch(() => [])
             : Promise.resolve([]),
         ]);
@@ -651,6 +652,7 @@ export function PropertyDetail() {
   return (
     <DesktopShell minimal>
       <div className="pb-12">
+        {isConsumerSampleCatalogEnabled() && <p className="mb-4 text-sm text-ink-secondary">Sample property · Illustrative photos · Local preview only</p>}
         {/* Architectural Bento Photo Gallery */}
         <div className="mb-8">
           {images.length >= 5 ? (

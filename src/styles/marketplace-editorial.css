@@ -78,6 +78,39 @@
 .marketplace-property-info { padding: 18px; }
 .marketplace-property-price { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.03em; }
 .marketplace-property-card h3 { font-size: 15px; }
+.marketplace-search-card { position: relative; min-width: 0; border-radius: 18px; box-shadow: 0 3px 14px rgb(0 0 0 / 4%); }
+.marketplace-listing-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-hover); }
+.marketplace-listing-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(0 0 0 / 16%), transparent 35%, transparent 65%, rgb(0 0 0 / 28%)); }
+.marketplace-listing-type { position: absolute; top: 12px; inset-inline-start: 12px; max-width: calc(100% - 80px); padding: 7px 11px; border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 650; }
+.marketplace-listing-save { position: absolute; z-index: 2; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.marketplace-listing-save.is-saved { color: var(--brand-orange); }
+.marketplace-listing-verified { position: absolute; bottom: 12px; inset-inline-start: 12px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 90px); padding: 6px 9px; border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 600; }
+.marketplace-listing-photo-control { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgb(255 255 255 / 35%); border-radius: 50%; background: rgb(0 0 0 / 45%); color: white; cursor: pointer; }
+.marketplace-listing-photo-control.is-previous { left: 8px; }
+.marketplace-listing-photo-control.is-next { right: 8px; }
+.marketplace-listing-photo-count { position: absolute; bottom: 12px; inset-inline-end: 12px; padding: 5px 8px; border-radius: 7px; background: rgb(0 0 0 / 60%); color: white; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.marketplace-listing-link { display: block; color: inherit; }
+.marketplace-listing-link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 18px; }
+.marketplace-listing-link:focus-visible { outline: none; }
+.marketplace-listing-link:focus-visible::after { outline: 2px solid var(--brand-orange); outline-offset: -3px; }
+.marketplace-search-card .marketplace-property-price { font-size: clamp(20px, 4.5vw, 24px); line-height: 1.25; overflow-wrap: anywhere; }
+.marketplace-search-card .marketplace-listing-title { margin-top: 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink); font-size: 16px; line-height: 1.4; font-weight: 600; }
+.marketplace-listing-location { display: flex; align-items: flex-start; gap: 5px; margin-top: 6px; color: var(--ink-secondary); font-size: 12px; line-height: 1.5; }
+.marketplace-listing-location svg { flex-shrink: 0; margin-top: 2px; }
+.marketplace-listing-features { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; color: var(--ink-secondary); font-size: 12px; }
+.marketplace-listing-features span { display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.marketplace-listing-features svg { flex-shrink: 0; }
+.marketplace-listing-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--surface-border); }
+.marketplace-listing-context { min-width: 0; color: var(--ink-muted); font-size: 11px; }
+.marketplace-listing-rating { display: inline-flex; align-items: center; gap: 5px; color: var(--ink); }
+.marketplace-listing-rating svg { color: var(--brand-orange); }
+.marketplace-listing-compare { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; flex-shrink: 0; padding: 0 10px; border: 1px solid var(--surface-border); border-radius: 9px; background: var(--surface-hover); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; }
+.marketplace-listing-compare.is-compared { border-color: var(--ink-muted); }
+@media (hover: hover) and (pointer: fine) {
+  .marketplace-listing-photo-control { opacity: 0; }
+  .marketplace-search-card:hover .marketplace-listing-photo-control,
+  .marketplace-search-card:focus-within .marketplace-listing-photo-control { opacity: 1; }
+}
 .marketplace-property-card button:focus-visible,
 .desktop-shell a:focus-visible,
 .desktop-shell button:focus-visible { outline: 2px solid var(--brand-orange); outline-offset: 3px; }
@@ -86,7 +119,6 @@
 .mobile-app-shell .marketplace-mobile-hero > img { border-radius: 8px; }
 .mobile-app-shell .marketplace-mobile-hero-copy h1 { color: var(--ink); font-weight: 500; font-family: var(--font-serif); }
 .mobile-app-shell .marketplace-mobile-hero-copy p { color: var(--ink-secondary); }
-.mobile-app-shell .mobile-promo-card,
 .mobile-app-shell .mobile-agency-chip { border-radius: 8px; box-shadow: none; }
 
 @media (max-width: 767px) {
@@ -108,8 +140,15 @@
 .mobile-discovery .mobile-content > form { border-radius: 12px; }
 .mobile-discovery .mobile-discovery-heading h1 { max-width: 19rem; line-height: 1.2; }
 .mobile-discovery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mobile-discovery .mobile-discovery-grid .mobile-promo-card { width: 100%; height: 180px; border-radius: 12px; }
-.mobile-discovery .mobile-discovery-grid .mobile-promo-card p:first-child { font-size: 20px; }
+.mobile-promo-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--surface-border); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 3px 12px rgb(0 0 0 / 4%); }
+.mobile-promo-image { aspect-ratio: 4 / 3; overflow: hidden; background: var(--surface-hover); }
+.mobile-promo-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mobile-promo-content { flex: 1; padding: 12px 14px 14px; }
+.mobile-promo-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mobile-promo-title { min-width: 0; font-size: 20px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.mobile-promo-arrow { display: grid; flex-shrink: 0; width: 30px; height: 30px; place-items: center; border: 1px solid var(--surface-border); border-radius: 50%; color: var(--ink); background: var(--surface-hover); }
+.mobile-promo-subtitle { margin-top: 5px; color: var(--ink-secondary); font-size: 12px; line-height: 1.5; }
+.mobile-promo-card:active { border-color: var(--ink-muted); }
 .mobile-discovery .mobile-agency-chip { min-height: 64px; border: 1px solid var(--surface-border); }
 .mobile-discovery button:focus-visible,
 .mobile-discovery a:focus-visible,
@@ -152,8 +191,6 @@
   .mobile-discovery .mobile-type-scroll > button { width: 76px; min-height: 76px; }
   .mobile-discovery .mobile-type-scroll > button > span:last-child { font-size: 11px; }
   .mobile-discovery .mobile-type-scroll > button > span:first-child { border-radius: 14px; }
-  .mobile-discovery .mobile-discovery-grid .mobile-promo-card { height: 196px; }
-  .mobile-discovery .mobile-promo-card p:last-child { line-height: 1.5; font-size: 12px; }
   .mobile-discovery .marketplace-property-info { padding: 14px; }
   .mobile-discovery .marketplace-property-price { font-size: 23px; }
   .mobile-discovery .mobile-agency-chip { padding: 14px; border-radius: 12px; }
@@ -173,8 +210,28 @@
   .desktop-shell .search-orb { min-width: 44px; min-height: 44px; }
 }
 
-.marketplace-filter-sheet { z-index: 80; }
+.marketplace-filter-sheet { z-index: 80; height: min(92dvh, 900px); max-height: calc(100dvh - env(safe-area-inset-top) - 12px); border-radius: 24px 24px 0 0; overflow: hidden; }
 .marketplace-filter-sheet > button:last-child { display: none; }
-.marketplace-filter-sheet .desktop-filters-panel { position: relative; top: 0; max-height: none; min-height: 100%; border-radius: 0; }
-.marketplace-filter-sheet .desktop-filters-panel > div:first-child { top: 0; border-radius: 0; }
-.marketplace-filter-sheet .desktop-filters-panel > div:last-child { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.search-filters-panel { display: flex; flex-direction: column; background: var(--surface); }
+.search-filters-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.search-filters-body button { min-height: 44px; }
+.search-filters-body select, .search-filters-body input[type="number"] { min-width: 0; min-height: 48px; font-size: 16px; }
+.search-filters-body label:has(input[type="checkbox"]) { min-height: 44px; }
+.search-filters-body label:has(input[type="checkbox"]):focus-within { outline: 2px solid var(--brand-orange); outline-offset: 2px; border-radius: 6px; }
+.search-filters-footer { display: grid; gap: 10px; padding: 16px; }
+.marketplace-filter-sheet .search-filters-panel { position: static; top: auto; max-height: none; height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; }
+.marketplace-filter-sheet .search-filters-header { padding: 16px 20px; }
+.marketplace-filter-sheet .search-filters-body { padding: 20px; }
+.marketplace-filter-sheet .search-filters-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 12px 20px max(16px, env(safe-area-inset-bottom)); }
+.marketplace-filter-sheet .search-filters-footer > :first-child { grid-column: 2; grid-row: 1; }
+.marketplace-filter-sheet .search-filters-footer > :last-child { grid-column: 1; grid-row: 1; }
+@media (min-width: 640px) {
+  .marketplace-filter-sheet { max-width: 560px; margin-inline: auto; }
+}
+
+.consumer-review-demo { --surface: #fff; --background: #f8fafc; --surface-border: #e2e8f0; --surface-hover: #f1f5f9; --ink: #0f172a; --ink-secondary: #475569; --ink-muted: #64748b; color-scheme: light; }
+.consumer-review-demo .marketplace-listing-link { color: #0f172a; }
+html.dark .consumer-review-demo :is(h1, h2, h3, h4, h5, h6),
+.consumer-review-demo :is(h1, h2, h3, h4, h5, h6) { color: #0f172a; }
+html.dark .consumer-review-demo :is(input, select, textarea),
+.consumer-review-demo :is(input, select, textarea) { background-color: #fff; color: #0f172a; }

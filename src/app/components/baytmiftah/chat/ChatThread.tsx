@@ -2,7 +2,8 @@ import { readTextSessionDraft, writeSessionDraft, clearSessionDraft } from "../.
 import { Textarea } from "@/app/components/ui/textarea";
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { Phone, Video as VideoIcon } from 'lucide-react'
+import { Flag, Phone, ShieldBan, Video as VideoIcon } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '../../../context/AuthContext'
 import { useTranslation } from '../../../i18n/LocaleContext'
 import { useCall } from '../../../context/CallContext'
@@ -12,6 +13,7 @@ import { inputClass } from '../AirbnbUI'
 import { useChatScroll, useChatThread } from '../../../hooks/useChatThread'
 import { getListingPath } from '../../../lib/baytmiftah/listing-links'
 import { sendAgentMessage } from '../../../lib/baytmiftah/messaging-service'
+import { messageService } from '../../../../lib/message.service'
 
 function MessageBody({ body, own }) {
   const parts = String(body).split(/(https?:\/\/[^\s]+)/g)
@@ -87,6 +89,25 @@ export default function ChatThread({
     if (ok) updateDraft('')
   }
 
+  async function reportMessage(messageId) {
+    try {
+      await messageService.reportMessage(messageId)
+      toast.success('Message reported for review.')
+    } catch (reportError) {
+      toast.error(reportError instanceof Error ? reportError.message : 'Could not report this message.')
+    }
+  }
+
+  async function blockContact(contactId) {
+    if (!contactId || !window.confirm('Block this contact? They will no longer be able to message you.')) return
+    try {
+      await messageService.blockUser(contactId)
+      toast.success('Contact blocked. Future messages are prevented.')
+    } catch (blockError) {
+      toast.error(blockError instanceof Error ? blockError.message : 'Could not block this contact.')
+    }
+  }
+
   function handleKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
@@ -130,6 +151,16 @@ export default function ChatThread({
                 {msg.at && (
                   <span className="mt-1 px-1 text-[10px] text-ink-secondary">{formatMessageTime(msg.at)}</span>
                 )}
+                {!own && !msg.pending && msg.sender_user_id ? (
+                  <div className="mt-1 flex gap-1 px-1">
+                    <button type="button" onClick={() => void reportMessage(msg.id)} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink" aria-label="Report message">
+                      <Flag className="h-3 w-3" /> Report
+                    </button>
+                    <button type="button" onClick={() => void blockContact(msg.sender_user_id)} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-ink-secondary hover:bg-surface-subtle hover:text-destructive" aria-label="Block contact">
+                      <ShieldBan className="h-3 w-3" /> Block
+                    </button>
+                  </div>
+                ) : null}
               </div>
             )
           })

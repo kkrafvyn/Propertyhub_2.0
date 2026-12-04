@@ -3,20 +3,11 @@
  * Align root .env with production-check integration expectations (no secret values printed).
  * - Fetches SUPABASE_SERVICE_ROLE_KEY via Management API when access token is set
  * - Reports PayAngel configuration gaps without inventing provider secrets
- * - Sets PREMBLY_LIVE_KYC_OPTIONAL=true when Prembly widget keys are absent
  *
  * Usage: npm run integrations:sync-production-env
  */
 import { loadProjectEnv, upsertRootEnv } from "../load-project-env.mjs";
 import { resolveServiceRoleKey } from "../supabase/resolve-service-role-key.mjs";
-
-const premblyKeys = [
-  "PREMBLY_API_KEY",
-  "PREMBLY_PUBLIC_KEY",
-  "PREMBLY_ORGANISATION_ID",
-  "VITE_PREMBLY_WIDGET_KEY",
-  "VITE_PREMBLY_WIDGET_ID",
-];
 
 async function main() {
   const env = loadProjectEnv();
@@ -25,11 +16,6 @@ async function main() {
   const serviceKey = await resolveServiceRoleKey(env);
   if (serviceKey && !env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
     updates.SUPABASE_SERVICE_ROLE_KEY = serviceKey;
-  }
-
-  const premblyMissing = premblyKeys.some((key) => !env[key]?.trim());
-  if (premblyMissing && !/^(1|true|yes)$/i.test(String(env.PREMBLY_LIVE_KYC_OPTIONAL || ""))) {
-    updates.PREMBLY_LIVE_KYC_OPTIONAL = "true";
   }
 
   if (Object.keys(updates).length === 0) {

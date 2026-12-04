@@ -198,10 +198,14 @@ flowchart TB
 | **Automation workflows** | Event-driven rules and notifications |
 | **Automation builder** | Visual/automation configuration |
 | **Module marketplace** | Enable optional workspace modules per org |
-| **AI assistant** | NL help and actions in workspace context |
-| **AI lease analyzer** | Summarize and flag lease documents |
+| **AI assistant** | NL help and actions in workspace context; document review, summaries, field extraction, version comparison, and reviewable lease/listing/maintenance drafts |
+| **AI lease analyzer** | Rule-based lease review and selectable-text extraction from PDF, DOCX, TXT, and Markdown |
 | **AI rent yield predictor** | Yield and pricing insights |
 | **AI command center / estate AI ops** | Orchestrated AI across org operations |
+
+### AI document workflows
+
+The workspace assistant accepts PDF, DOCX, TXT, and Markdown files. Text extraction and scanned-page rendering happen in the browser. Scanned PDFs can use the configured vision provider for OCR on up to five scanned pages per request. Before sending extracted text or page images to an AI provider, the user must explicitly consent; provider data-handling terms apply. The app does not persist attachments by default. AI output is editable, and saving a lease draft to workspace Documents requires an explicit user action. Additional scanned pages require a separate OCR workflow.
 | **Command center** | Operations command surface |
 | **Location intelligence** | Geo and neighborhood insights |
 | **Organization insights** | Org health and usage analytics |
@@ -311,7 +315,7 @@ Legacy admin routes remain under catch-all routing for backward compatibility.
 | Domain | Providers / capability (when configured) |
 |--------|----------------------------------------|
 | **Payments** | PayAngels (initialize, verify, webhook, refund, disbursement); reconciliation helpers in edge layer |
-| **KYC / identity** | Prembly sessions/webhooks; Smile Identity verify/webhook; AI screen edge function |
+| **KYC / identity** | In-house AI screening; authorized human trust review |
 | **SMS** | Hubtel, Arkesel (`send-sms` edge) |
 | **WhatsApp** | Cloud API, webhooks, bot core, lease-sign flows, dedupe & privacy helpers |
 | **Email** | Resend (transactional templates, org invites, enrollment) |
@@ -333,7 +337,7 @@ Legacy admin routes remain under catch-all routing for backward compatibility.
 
 - **Payments:** `initialize-payangels-payment`, `verify-payangels-payment`, `payangels-webhook`, `initiate-payangels-refund`, `initiate-payangels-disbursement`, `cancel-short-stay-booking`
 - **Comms:** `dispatch-notification`, `send-sms`, `send-whatsapp`, `whatsapp-webhook`, `send-organization-invite`, `send-enrollment-notification`
-- **KYC:** `kyc-prembly-session`, `kyc-prembly-verify`, `kyc-prembly-webhook`, `kyc-smile-verify`, `kyc-smile-webhook`, `kyc-ai-screen`
+- **KYC:** `kyc-ai-screen`
 - **Automation:** `automation-dispatcher`, `import-data-extract`
 - **Platform:** `platform-health`, `platform-backup`, `admin-delete-account`, `app-version`
 - **AI / search:** `ai-assistant`, `parse-search-query`
@@ -611,7 +615,7 @@ Listings do not go live without workspace **compliance gates** where configuredâ
 ### 1. Consumer identity
 
 - Standard authenticated user; optional **verified email** for checkout and sensitive actions.
-- **KYC tier** unlocked when Prembly/Smile flows complete.
+- **KYC tier** unlocked after in-house verification and trust review.
 - Can hold **memberships** in zero or many organizations without being staff.
 
 ### 2. Organization (workspace) roles

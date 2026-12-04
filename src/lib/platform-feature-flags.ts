@@ -16,7 +16,7 @@ export type PlatformFeatureFlags = {
 };
 
 export const DEFAULT_PLATFORM_FEATURE_FLAGS: PlatformFeatureFlags = {
-  whatsapp: true,
+  whatsapp: false,
   voiceCalls: true,
   videoCalls: true,
   aiAssistant: true,
@@ -27,7 +27,7 @@ let cache: { flags: PlatformFeatureFlags; loadedAt: number } | null = null;
 
 export function parsePlatformFeatureFlags(settings: Record<string, unknown>): PlatformFeatureFlags {
   return {
-    whatsapp: coerceSettingBoolean(settings[PLATFORM_FEATURE_SETTING_KEYS.whatsapp], true),
+    whatsapp: coerceSettingBoolean(settings[PLATFORM_FEATURE_SETTING_KEYS.whatsapp], false),
     voiceCalls: coerceSettingBoolean(settings[PLATFORM_FEATURE_SETTING_KEYS.voiceCalls], true),
     videoCalls: coerceSettingBoolean(settings[PLATFORM_FEATURE_SETTING_KEYS.videoCalls], true),
     aiAssistant: coerceSettingBoolean(settings[PLATFORM_FEATURE_SETTING_KEYS.aiAssistant], true),

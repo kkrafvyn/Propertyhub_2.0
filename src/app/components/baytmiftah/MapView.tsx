@@ -25,6 +25,7 @@ const userDot = L.divIcon({
 
 interface MapViewProps {
   listings: MapListing[];
+  onListingOpen?: (id: string) => void;
   center?: [number, number];
   zoom?: number;
   autoFit?: boolean;
@@ -73,6 +74,7 @@ function pricePin(label: string) {
   return L.divIcon({ className: '', html: element, iconSize: [110, 34], iconAnchor: [55, 17] });
 }
 export function MapView({
+  onListingOpen,
   listings,
   center = [5.6037, -0.187],
   zoom = 12,
@@ -159,6 +161,7 @@ export function MapView({
                 <p className="text-sm text-ink-secondary">{listing.priceLabel}</p>
                 <Link
                   to={`/property/${listing.id}`}
+                  onClick={onListingOpen ? (event) => { event.preventDefault(); onListingOpen(listing.id); } : undefined}
                   className="mt-2 inline-block text-sm font-semibold text-ink underline"
                 >
                   View property

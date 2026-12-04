@@ -50,9 +50,8 @@ function resolveAppIcon() {
 
   const candidates = [
     path.join(__dirname, "build", "icon.png"),
+    path.join(__dirname, "build", "icon.icns"),
     path.join(__dirname, "..", "public", "brand", "app-icon-workspace.svg"),
-    path.join(__dirname, "..", "public", "brand", "app-icon.svg"),
-    path.join(__dirname, "..", "public", "icons", "icon-512.png"),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;

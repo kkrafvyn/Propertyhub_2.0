@@ -403,7 +403,7 @@ add_table(
         ["5", "Paid modules", "Monthly add-on", "Seat GHS 50/mo", "Sell only after core plan is paid"],
         ["8", "Premium support", "Monthly tier", "None", "Response times + named contact"],
         ["9", "Rent fee", "% of rent via app", "2% landlord", "Only when PayAngels is live"],
-        ["38–40", "Screening / KYC / e-sign", "Per report/check/lease", "Badges 100–300", "Price above Smile/Prembly/DocuSign cost"],
+        ["38–40", "Screening / KYC / e-sign", "Per report/check/lease", "Badges 100–300", "Price above in-house KYC/DocuSign cost"],
         ["52", "AI credit packs", "Monthly pack + cap", "None", "Cap so token cost cannot exceed pack"],
         ["55–57", "SMS / WhatsApp / calls", "Monthly bundle", "None", "Markup over Arkesel/Twilio/Meta"],
         ["59", "Training", "Per seat/cohort", "None", "Charge; do not bundle free"],

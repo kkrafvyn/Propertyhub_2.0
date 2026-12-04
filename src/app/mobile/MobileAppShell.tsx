@@ -1,6 +1,7 @@
+import { isConsumerSampleCatalogEnabled, isConsumerDemoEntryEnabled } from "../../lib/consumer-sample-catalog";
 import { LocationSuggestions } from "../components/baytmiftah/LocationSuggestions";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { Building2, Loader2, Search, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "../context/AuthContext";
@@ -80,14 +81,14 @@ export function MobileAppShell() {
         setLoadError(false);
         const [searchResults, agencyRows] = await Promise.all([
           listingService.searchListingsWithCount({}, 48, 0),
-          organizationService.getVerifiedAgencies(6).catch(() => []),
+          isConsumerSampleCatalogEnabled() ? Promise.resolve([]) : organizationService.getVerifiedAgencies(6).catch(() => []),
         ]);
 
         if (!cancelled) {
           setListings(searchResults.results || []);
           setAgencies(agencyRows || []);
           setUsingOfflineCache(false);
-          writeCachedMobileListings(searchResults.results || []);
+          if (!isConsumerSampleCatalogEnabled()) writeCachedMobileListings(searchResults.results || []);
         }
       } catch (error) {
         const cached = readCachedMobileListings();
@@ -184,6 +185,8 @@ export function MobileAppShell() {
 
   const hasContextNav = contextualNav.length > 0 && Boolean(user);
 
+  if (isConsumerDemoEntryEnabled()) return <Navigate to="/login" replace/>;
+
   return (
     <main className={`mobile-bolt mobile-app-shell mobile-discovery${hasContextNav ? " has-context-nav" : ""}`}>
       <div className="mobile-content">
@@ -196,6 +199,7 @@ export function MobileAppShell() {
         <div className="mobile-discovery-heading px-4 pb-4 pt-5">
           <p className="text-xs font-semibold uppercase tracking-widest text-ink-muted">Your property search</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Explore properties</h1>
+          {isConsumerSampleCatalogEnabled() && <p className="mt-2 text-xs text-ink-secondary">Sample homes · Local preview</p>}
         </div>
         <form className="mx-4 mb-4 flex min-h-12 items-center gap-3 rounded-xl border border-surface-border bg-surface px-3" onSubmit={(event) => { event.preventDefault(); const query = new FormData(event.currentTarget).get("q"); navigate(`${seeAllTo}&q=${encodeURIComponent(String(query || ""))}`); }}>
           <Search className="h-5 w-5 shrink-0 text-ink-secondary" aria-hidden="true" />
@@ -206,7 +210,7 @@ export function MobileAppShell() {
         <MobileTransactionTabs active={txTab} onChange={setTxTab} />
         <MobilePropertyTypeRow active={propType} onChange={setPropType} />
         <div className="mb-3 flex items-center justify-between gap-3 px-4">
-          <span className="text-xs text-ink-secondary">Prices in {market?.currency ?? "GHS"}</span>
+          <span className="text-xs text-ink-secondary">Prices in {isConsumerSampleCatalogEnabled() ? "GHS" : market?.currency ?? "GHS"}</span>
           <Link to={seeAllTo} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-surface-border px-3 text-sm font-semibold text-ink"><SlidersHorizontal className="h-4 w-4" /> Search & filters</Link>
         </div>
 

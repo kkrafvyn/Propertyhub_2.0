@@ -28,6 +28,8 @@ export async function isPlatformFeatureEnabled(
     .maybeSingle();
   if (error) return false;
   const value = data && typeof data === "object" && "value" in data ? data.value : undefined;
-  return coerceSettingBoolean(value, true);
+  return key === "feature_whatsapp_enabled"
+    ? coerceSettingBoolean(value, false)
+    : coerceSettingBoolean(value, true);
   } catch { return false; }
 }
